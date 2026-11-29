@@ -825,15 +825,23 @@ filter with no reading would show no life left and ask for a replacement.
 `Config` keeps them `undefined` when unset, and `leaveOutLacked` settles them,
 recording the unset ones in `device.defaulted` so the handler can settle them
 again for a model the device named on an earlier run. The schema gives
-`airQuality` a `default` of `true` and the filters none: the form writes a
-default into `config.json` when it saves, which would freeze a model-dependent
-default, and `test/config.schema.test.js` checks that rule. A checkbox cannot
-say "follow the model", so each filter's layout item is a `select` whose
-`titleMap` is `null` (Automatic), `true` (On) and `false` (Off). Config UI X
-(`formatFormData`, checked in 5.30.1) leaves an empty boolean out of
-`config.json`, so Automatic saves nothing, and a `titleMap` with its own `null`
-entry stops the UI adding a "None" choice. The property stays `boolean` so
-existing `true`/`false` configs still validate.
+`airQuality` a `default` of `true` and each filter a `default` of `null`. Config
+UI X's plugin form runs with `setSchemaDefaults: true` and
+`returnEmptyFields: false` (read from 5.30.1): it fills every field a device
+lacks with its schema default, and leaves an empty field out when it saves. A
+`true` or `false` filter default would therefore freeze a model-dependent choice
+into `config.json`; `test/config.schema.test.js` checks that rule. A checkbox
+cannot say "follow the model", so each filter's layout item is a `select` whose
+`titleMap` is `null` (Automatic), `true` (On) and `false` (Off). The select
+matches strictly, so the `null` default is what makes an unset field render as
+Automatic: without it the value is `undefined`, which matches nothing and
+renders blank (seen on 2.3.0-beta.3). A `titleMap` with its own `null` entry
+also stops the UI adding a "None" choice. Keep the property a plain `boolean`:
+on a `["string", "boolean"]` union the form's `toJavaScriptType` tries `string`
+first and saves On as `"true"`, which matches nothing on reload. `Config` treats
+`"auto"` and `null` as unset, and warns on any other non-boolean. A filter's
+layout condition tests `=== true`, so a truthy `"auto"` does not keep it in
+sight on a model that lacks it.
 
 Each `FilterMaintenance` service is linked (`addLinkedService`) to the service
 it belongs to: the wick filter to the humidifier, the rest to the purifier

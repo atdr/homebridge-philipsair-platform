@@ -1,5 +1,6 @@
 'use strict';
 
+const logger = require('../utils/logger');
 const { validHost, validPort, validRefreshInterval, validFilterChangeThreshold } = require('../utils/utils');
 
 //what HomeKit shows as the model when the field is empty. It is a placeholder,
@@ -7,9 +8,19 @@ const { validHost, validPort, validRefreshInterval, validFilterChangeThreshold }
 //able to tell it apart from a value the user actually typed
 const DEFAULT_MODEL = 'Air Purifier';
 
-//an option that follows the model when left unset: true or false when the
-//config says so, undefined otherwise, for accessories.setup.js to settle
-const chosen = (value) => (value === undefined || value === null ? undefined : Boolean(value));
+//an option that follows the model unless the config chooses: true or false
+//when it says so, undefined otherwise, for accessories.setup.js to settle.
+//Unset is what the Automatic choice saves; "auto" and null mean the same when
+//written by hand. Anything else warns and follows the model too
+const chosen = (option, value) => {
+  if (typeof value === 'boolean') {
+    return value;
+  }
+  if (value !== undefined && value !== null && value !== 'auto') {
+    logger.warn(`Invalid ${option} '${value}' configured, following the model instead.`);
+  }
+  return undefined;
+};
 
 const Config = (deviceConfig) => {
   return {
@@ -40,10 +51,10 @@ const Config = (deviceConfig) => {
     humidifier: deviceConfig.humidifier || false,
     allergicFunc: deviceConfig.allergicFunc || false,
     sleepSpeed: deviceConfig.sleepSpeed || false,
-    airQuality: chosen(deviceConfig.airQuality),
-    preFilter: chosen(deviceConfig.preFilter),
-    carbonFilter: chosen(deviceConfig.carbonFilter),
-    hepaFilter: chosen(deviceConfig.hepaFilter),
+    airQuality: chosen('airQuality', deviceConfig.airQuality),
+    preFilter: chosen('preFilter', deviceConfig.preFilter),
+    carbonFilter: chosen('carbonFilter', deviceConfig.carbonFilter),
+    hepaFilter: chosen('hepaFilter', deviceConfig.hepaFilter),
   };
 };
 
