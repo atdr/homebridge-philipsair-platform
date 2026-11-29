@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.3.0](https://github.com/atdr/homebridge-philipsair-platform/compare/v2.2.0...v2.3.0) (2026-11-29)
+
+
+### Features
+
+* **config:** add an air quality option and model-aware filter defaults ([#224](https://github.com/atdr/homebridge-philipsair-platform/issues/224)) ([16ac096](https://github.com/atdr/homebridge-philipsair-platform/commit/16ac09631509a177220bfa98b9d53bead9c91192))
+* **config:** offer only the device options the model can use ([#218](https://github.com/atdr/homebridge-philipsair-platform/issues/218)) ([24b5d69](https://github.com/atdr/homebridge-philipsair-platform/commit/24b5d698cb29a0dc294312d673b83a454303ebfd))
+
+
+### Bug Fixes
+
+* **config:** hide the options an AC0850 cannot use ([#223](https://github.com/atdr/homebridge-philipsair-platform/issues/223)) ([9155b05](https://github.com/atdr/homebridge-philipsair-platform/commit/9155b0501953d2921231a2ca7b51347430ddefbd))
+* **config:** move the option conditions to the layout, where the UI reads them ([#220](https://github.com/atdr/homebridge-philipsair-platform/issues/220)) ([7fccbcc](https://github.com/atdr/homebridge-philipsair-platform/commit/7fccbcc598e30ee0b9dda8a1b1f1ad35c5560261))
+* **handler:** send the empty tank Auto write once, not per reading ([#217](https://github.com/atdr/homebridge-philipsair-platform/issues/217)) ([57ca3dc](https://github.com/atdr/homebridge-philipsair-platform/commit/57ca3dc715e8a1f6f863fe0dab78d4502c520745))
+
 ## [2.2.0](https://github.com/atdr/homebridge-philipsair-platform/compare/v2.1.0...v2.2.0) (2026-11-17)
 
 
