@@ -269,50 +269,7 @@
             {
               "key": "devices[]",
               "type": "section",
-              "title": "Optional accessories",
-              "description": "The air quality sensor is on unless you untick it. Filter life, under Extras, is Automatic unless you choose: on where the model reports it.",
-              "expandable": true,
-              "expanded": false,
-              "condition": {
-                "functionBody": "try { return model.devices[arrayIndices[0]].active } catch(e){ return false }"
-              },
-              "items": [
-                {
-                  "key": "devices[].airQuality",
-                  "condition": {
-                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.airQuality) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [].indexOf(key) === -1; } catch (e) { return true; }"
-                  }
-                },
-                {
-                  "key": "devices[].humidifier",
-                  "condition": {
-                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.humidifier) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\",\"AC3420\",\"AC3421\",\"AC3737\"].indexOf(key) === -1; } catch (e) { return true; }"
-                  }
-                },
-                {
-                  "key": "devices[].light",
-                  "condition": {
-                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.light) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\",\"AC0651\",\"AC0950\",\"AC0951\",\"AC3737\"].indexOf(key) === -1; } catch (e) { return true; }"
-                  }
-                },
-                {
-                  "key": "devices[].temperature",
-                  "condition": {
-                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.temperature) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\",\"AC0651\",\"AC0950\",\"AC0951\",\"AC2210\",\"AC2220\",\"AC2221\",\"AC3210\",\"AC3220\",\"AC3221\",\"AC3420\",\"AC3421\",\"AC3737\",\"AC4220\",\"AC4221\",\"AMF765\"].indexOf(key) === -1; } catch (e) { return true; }"
-                  }
-                },
-                {
-                  "key": "devices[].humidity",
-                  "condition": {
-                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.humidity) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\",\"AC0651\"].indexOf(key) === -1; } catch (e) { return true; }"
-                  }
-                }
-              ]
-            },
-            {
-              "key": "devices[]",
-              "type": "section",
-              "title": "Extras",
+              "title": "Purifier features",
               "expandable": true,
               "expanded": false,
               "condition": {
@@ -394,6 +351,49 @@
                 {
                   "key": "devices[].filterChangeThreshold",
                   "type": "number"
+                }
+              ]
+            },
+            {
+              "key": "devices[]",
+              "type": "section",
+              "title": "Optional accessories",
+              "description": "The air quality sensor is on unless you untick it. Filter life, under Purifier features, is Automatic unless you choose: on where the model reports it.",
+              "expandable": true,
+              "expanded": false,
+              "condition": {
+                "functionBody": "try { return model.devices[arrayIndices[0]].active } catch(e){ return false }"
+              },
+              "items": [
+                {
+                  "key": "devices[].airQuality",
+                  "condition": {
+                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.airQuality) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [].indexOf(key) === -1; } catch (e) { return true; }"
+                  }
+                },
+                {
+                  "key": "devices[].humidifier",
+                  "condition": {
+                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.humidifier) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\",\"AC3420\",\"AC3421\",\"AC3737\"].indexOf(key) === -1; } catch (e) { return true; }"
+                  }
+                },
+                {
+                  "key": "devices[].light",
+                  "condition": {
+                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.light) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\",\"AC0651\",\"AC0950\",\"AC0951\",\"AC3737\"].indexOf(key) === -1; } catch (e) { return true; }"
+                  }
+                },
+                {
+                  "key": "devices[].temperature",
+                  "condition": {
+                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.temperature) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\",\"AC0651\",\"AC0950\",\"AC0951\",\"AC2210\",\"AC2220\",\"AC2221\",\"AC3210\",\"AC3220\",\"AC3221\",\"AC3420\",\"AC3421\",\"AC3737\",\"AC4220\",\"AC4221\",\"AMF765\"].indexOf(key) === -1; } catch (e) { return true; }"
+                  }
+                },
+                {
+                  "key": "devices[].humidity",
+                  "condition": {
+                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.humidity) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\",\"AC0651\"].indexOf(key) === -1; } catch (e) { return true; }"
+                  }
                 }
               ]
             }
