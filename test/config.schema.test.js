@@ -484,26 +484,45 @@ describe('config.schema hides device options a model cannot use', () => {
   //(setSchemaDefaults on), and saves what it then holds, so a true or false
   //default would be a choice frozen into config.json for good. Only the air
   //quality sensor has a default that is the same for every model. A filter's
-  //default is null: the select shows it as Automatic, and the save leaves it out
-  //(returnEmptyFields off), so the runtime settles it from the model
+  //has no default at all: the select shows it as Automatic, and the save leaves
+  //it out (returnEmptyFields off), so the runtime settles it from the model
   it('gives a boolean default only to an option whose default does not depend on the model', () => {
     const { defaultedOptions, onByDefault } = require('../src/accessories/accessories.models');
     const deviceProperties = schema.schema.properties.devices.items.properties;
 
     for (const option of defaultedOptions) {
       const onEverywhere = [undefined, ...mappedModels].every((key) => onByDefault(option, key));
-      assert.equal(deviceProperties[option].default, onEverywhere ? true : null, `${option} default`);
+      if (onEverywhere) {
+        assert.equal(deviceProperties[option].default, true, `${option} default`);
+      } else {
+        assert.ok(!('default' in deviceProperties[option]), `${option} must have no default`);
+      }
     }
   });
 
+  //The UI walks every object in the schema reading its $ref, and typeof null is
+  //"object", so a single null anywhere stops the whole form rendering. That is
+  //how 2.3.0-beta.4 broke it, with "default": null on the filters
+  it('holds no null anywhere, which stops the UI rendering the form', () => {
+    const walk = (node, at) => {
+      assert.notEqual(node, null, `null at ${at}`);
+      if (typeof node === 'object') {
+        for (const [key, child] of Object.entries(node)) {
+          walk(child, `${at}.${key}`);
+        }
+      }
+    };
+    walk(schema, 'config.schema.json');
+  });
+
   //A checkbox cannot say "follow the model": unticked reads as off. So each
-  //filter is a select whose first choice is null, the default, which the UI
-  //leaves out of config.json on save as it does any empty field. A titleMap
-  //with its own null entry also stops the UI adding a "None" choice. The select
-  //matches its value strictly, so the default has to be that same null: an
-  //unset field (undefined) matches nothing and renders blank (2.3.0-beta.3).
-  //The property stays a plain boolean: on a string and boolean union the UI
-  //turns true into "true" when it saves, which then matches nothing either.
+  //filter is a select whose first choice, Automatic, has no value. An unset
+  //field is undefined, and the select matches strictly, so only a choice whose
+  //value is undefined too shows for it: a null one rendered blank on
+  //2.3.0-beta.3. Choosing Automatic leaves the field empty, which the UI drops
+  //from config.json on save. A titleMap of its own also stops the UI adding a
+  //"None" choice. The property stays a plain boolean: on a string and boolean
+  //union the UI turns true into "true" when it saves, which matches nothing.
   it('offers each filter as Automatic, On or Off, showing Automatic when unset', () => {
     const deviceProperties = schema.schema.properties.devices.items.properties;
 
@@ -512,9 +531,10 @@ describe('config.schema hides device options a model cannot use', () => {
       assert.equal(item.type, 'select', `${filter} layout type`);
       assert.deepEqual(
         item.titleMap.map((choice) => choice.value),
-        [null, true, false],
+        [undefined, true, false],
         `${filter} choices`
       );
+      assert.ok(!('value' in item.titleMap[0]), `${filter} Automatic must have no value`);
       assert.match(item.titleMap[0].name, /^Automatic/, `${filter} first choice`);
       assert.deepEqual(
         item.titleMap.slice(1).map((choice) => choice.name),
@@ -525,8 +545,8 @@ describe('config.schema hides device options a model cannot use', () => {
       assert.equal(deviceProperties[filter].enum, undefined, `${filter} enum`);
       assert.equal(deviceProperties[filter].oneOf, undefined, `${filter} oneOf`);
 
-      //what the select shows for a field the config does not have: the default
-      const shown = item.titleMap.find((choice) => choice.value === deviceProperties[filter].default);
+      //what the select shows for a field the config does not have
+      const shown = item.titleMap.find((choice) => Object.is(choice.value, deviceProperties[filter].default));
       assert.ok(shown, `${filter} renders blank when unset`);
       assert.match(shown.name, /^Automatic/, `${filter} shows ${shown.name} when unset`);
     }
