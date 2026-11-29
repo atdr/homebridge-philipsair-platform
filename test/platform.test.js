@@ -458,7 +458,9 @@ describe('PhilipsAirPlatform', () => {
           .filter((service) => service.UUID !== hap.Service.AccessoryInformation.UUID)
           .map((service) => service.subtype || service.displayName)
           .sort(),
-        ['Air Quality', 'Humidity Sensor', 'purifier']
+        //the AC0950 maps its pre-filter and HEPA filter, so the filter
+        //options this config leaves unset follow the detected model
+        ['Air Quality', 'HEPA filter', 'Humidity Sensor', 'Pre Filter', 'purifier']
       );
       //the tile is gone, and only the log can say why
       for (const tile of ['light', 'temperature sensor', 'carbon filter']) {

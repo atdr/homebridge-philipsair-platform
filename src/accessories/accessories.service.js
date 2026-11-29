@@ -96,11 +96,15 @@ class Accessory {
         minStep: this.handler.speedsMinStep(),
       });
 
-    //Service.AirQuality
-    this.airQualityService = this.ensureService(this.api.hap.Service.AirQualitySensor, 'Air Quality', 'Air Quality');
+    //Service.AirQuality, on unless the airQuality option says otherwise
+    if (this.accessory.context.config.airQuality !== false) {
+      this.airQualityService = this.ensureService(this.api.hap.Service.AirQualitySensor, 'Air Quality', 'Air Quality');
 
-    if (!this.airQualityService.testCharacteristic(this.api.hap.Characteristic.PM2_5Density)) {
-      this.airQualityService.addCharacteristic(this.api.hap.Characteristic.PM2_5Density);
+      if (!this.airQualityService.testCharacteristic(this.api.hap.Characteristic.PM2_5Density)) {
+        this.airQualityService.addCharacteristic(this.api.hap.Characteristic.PM2_5Density);
+      }
+    } else {
+      this.dropService(this.api.hap.Service.AirQualitySensor, 'Air Quality');
     }
 
     //Service.FilterMaintenance [Pre Filter], [Active carbon filter], [HEPA filter]

@@ -6,6 +6,8 @@ const { describe, it } = require('node:test');
 
 const logger = require('../src/utils/logger');
 const Handler = require('../src/accessories/accessories.handler');
+const Config = require('../src/accessories/accessories.config');
+const { leaveOutLacked } = require('../src/accessories/accessories.setup');
 
 const fixture = (name) => path.join(__dirname, 'fixtures', name);
 const BROKEN_SHIM = fixture('fake-aioairctrl-broken');
@@ -1443,6 +1445,22 @@ describe('model mapping check', () => {
 
     assert.equal(handler.keyMaps.pwr, 'D03102');
     assert.ok(info.some((message) => message.includes('detected from this device')));
+  });
+
+  //Setup settled the unset options for the default mapping, which reads no
+  //filter; the model the device named on an earlier run maps its HEPA filter
+  it('settles the unset options again for a model detected on an earlier run', () => {
+    const config = Config({ name: 'Bedroom', host: '192.168.1.142' });
+    leaveOutLacked(config, undefined);
+    assert.equal(config.hepaFilter, false);
+
+    const { restore } = capture();
+    new Handler(fakeApi, { displayName: 'Bedroom', context: { config, detectedModel: 'AC0850' } });
+    restore();
+
+    assert.equal(config.hepaFilter, true);
+    assert.equal(config.preFilter, false);
+    assert.equal(config.airQuality, true);
   });
 
   it('leaves a configured model alone, whatever was detected before', () => {
