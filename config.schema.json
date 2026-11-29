@@ -264,7 +264,7 @@
               "key": "devices[]",
               "type": "section",
               "title": "Optional accessories",
-              "description": "Air quality and filter life are always shown on models that report them.",
+              "description": "The air quality sensor is always shown. Filter life is under Extras, and stays off unless you switch it on.",
               "expandable": true,
               "expanded": false,
               "condition": {
