@@ -263,7 +263,8 @@
             {
               "key": "devices[]",
               "type": "section",
-              "title": "Accessories",
+              "title": "Optional accessories",
+              "description": "The air quality sensor is always shown. Filter life is under Extras, and stays off unless you switch it on.",
               "expandable": true,
               "expanded": false,
               "condition": {
@@ -273,25 +274,25 @@
                 {
                   "key": "devices[].humidifier",
                   "condition": {
-                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.humidifier) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC3420\",\"AC3421\",\"AC3737\"].indexOf(key) === -1; } catch (e) { return true; }"
+                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.humidifier) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\",\"AC3420\",\"AC3421\",\"AC3737\"].indexOf(key) === -1; } catch (e) { return true; }"
                   }
                 },
                 {
                   "key": "devices[].light",
                   "condition": {
-                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.light) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0651\",\"AC0950\",\"AC0951\",\"AC3737\"].indexOf(key) === -1; } catch (e) { return true; }"
+                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.light) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\",\"AC0651\",\"AC0950\",\"AC0951\",\"AC3737\"].indexOf(key) === -1; } catch (e) { return true; }"
                   }
                 },
                 {
                   "key": "devices[].temperature",
                   "condition": {
-                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.temperature) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0651\",\"AC0950\",\"AC0951\",\"AC2210\",\"AC2220\",\"AC2221\",\"AC3210\",\"AC3220\",\"AC3221\",\"AC3420\",\"AC3421\",\"AC3737\",\"AC4220\",\"AC4221\",\"AMF765\"].indexOf(key) === -1; } catch (e) { return true; }"
+                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.temperature) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\",\"AC0651\",\"AC0950\",\"AC0951\",\"AC2210\",\"AC2220\",\"AC2221\",\"AC3210\",\"AC3220\",\"AC3221\",\"AC3420\",\"AC3421\",\"AC3737\",\"AC4220\",\"AC4221\",\"AMF765\"].indexOf(key) === -1; } catch (e) { return true; }"
                   }
                 },
                 {
                   "key": "devices[].humidity",
                   "condition": {
-                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.humidity) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0651\"].indexOf(key) === -1; } catch (e) { return true; }"
+                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.humidity) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\",\"AC0651\"].indexOf(key) === -1; } catch (e) { return true; }"
                   }
                 }
               ]
@@ -321,13 +322,13 @@
                 {
                   "key": "devices[].preFilter",
                   "condition": {
-                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.preFilter) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [].indexOf(key) === -1; } catch (e) { return true; }"
+                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.preFilter) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\"].indexOf(key) === -1; } catch (e) { return true; }"
                   }
                 },
                 {
                   "key": "devices[].carbonFilter",
                   "condition": {
-                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.carbonFilter) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0651\",\"AC0950\",\"AC0951\",\"AC2210\",\"AC2220\",\"AC2221\",\"AC3210\",\"AC3220\",\"AC3221\",\"AC3420\",\"AC3421\",\"AC3737\",\"AC4220\",\"AC4221\",\"AMF765\"].indexOf(key) === -1; } catch (e) { return true; }"
+                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.carbonFilter) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\",\"AC0651\",\"AC0950\",\"AC0951\",\"AC2210\",\"AC2220\",\"AC2221\",\"AC3210\",\"AC3220\",\"AC3221\",\"AC3420\",\"AC3421\",\"AC3737\",\"AC4220\",\"AC4221\",\"AMF765\"].indexOf(key) === -1; } catch (e) { return true; }"
                   }
                 },
                 {

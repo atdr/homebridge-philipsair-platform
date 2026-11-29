@@ -2,12 +2,13 @@
 
 const logger = require('../utils/logger');
 const Config = require('./accessories.config');
-const { resolveModel, lackedOptions } = require('./accessories.models');
+const { resolveModel, lackedOptions, recordsAbsent } = require('./accessories.models');
 
 //what the warning says about an option the capability table says can do
-//nothing for the model, in the order the warnings are logged. Only dash-less
-//models lack a sensor, light or filter, which is why the temperature reason can
-//name their registers
+//nothing for the model, in the order the warnings are logged. A model that
+//records a sensor as absent has none; otherwise it is a dash-less model whose
+//registers the plugin does not read, which is why the temperature reason can
+//name them
 const DEAD_OPTIONS = {
   sleepSpeed: (model) => `The sleep speed option does nothing for the ${model}, which brings its own speed table.`,
   allergicFunc: (model) => `The allergic mode option does nothing for the ${model}, which has no plain allergen mode.`,
@@ -15,10 +16,14 @@ const DEAD_OPTIONS = {
     `The humidifier option does nothing for the ${model}, which has no humidifier on/off this plugin can drive.`,
   light: (model) => `The light option does nothing for the ${model}, which has no light this plugin can switch.`,
   temperature: (model) =>
-    `The temperature option does nothing for the ${model}, ` +
-    `whose dash-less registers carry no temperature this plugin can read yet (issue #186).`,
+    recordsAbsent(model, 'temp')
+      ? `The temperature option does nothing for the ${model}, which has no temperature sensor.`
+      : `The temperature option does nothing for the ${model}, ` +
+        `whose dash-less registers carry no temperature this plugin can read yet (issue #186).`,
   humidity: (model) =>
-    `The humidity option does nothing for the ${model}, which reports no humidity this plugin can read.`,
+    recordsAbsent(model, 'rh')
+      ? `The humidity option does nothing for the ${model}, which has no humidity sensor.`
+      : `The humidity option does nothing for the ${model}, which reports no humidity this plugin can read.`,
   preFilter: (model) =>
     `The pre-filter option does nothing for the ${model}, which reports no pre-filter status this plugin can read.`,
   hepaFilter: (model) =>

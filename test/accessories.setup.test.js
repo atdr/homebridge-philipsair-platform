@@ -353,7 +353,6 @@ describe('accessories.setup', () => {
         { active: true, name: 'Bedroom', host: '10.0.1.16', ...everyOption },
         { active: true, name: 'Study', model: 'AC0820', host: '10.0.1.17', ...everyOption },
         { active: true, name: 'Lounge', model: 'AC3829', host: '10.0.1.18', ...everyOption },
-        { active: true, name: 'Hall', model: 'AC0850', host: '10.0.1.19', ...everyOption },
         { active: true, name: 'Office', model: 'AC1715', host: '10.0.1.20', ...everyOption },
         { active: true, name: 'Den', model: 'AC0650', host: '10.0.1.21', ...everyOption },
       ],
@@ -362,6 +361,35 @@ describe('accessories.setup', () => {
     restore();
 
     assert.deepEqual(warn, []);
+  });
+
+  //the AC0850 records what it has no register for, so its warnings say the
+  //device has no such sensor rather than that the plugin cannot read it yet
+  it('warns about everything the AC0850 records it does not have', async () => {
+    const { warn, restore } = capture();
+
+    await Setup(
+      deviceMap,
+      [{ active: true, name: 'Hall', model: 'AC0850', host: '10.0.1.19', humidifier: true, ...everyOption }],
+      uuid.generate
+    );
+    restore();
+
+    assert.deepEqual(warn, [
+      'Hall: The humidifier option does nothing for the AC0850, which has no humidifier on/off this plugin can drive.',
+      'Hall: The light option does nothing for the AC0850, which has no light this plugin can switch. ' +
+        'The plugin leaves the light out of HomeKit.',
+      'Hall: The temperature option does nothing for the AC0850, which has no temperature sensor. ' +
+        'The plugin leaves the temperature sensor out of HomeKit.',
+      'Hall: The humidity option does nothing for the AC0850, which has no humidity sensor. ' +
+        'The plugin leaves the humidity sensor out of HomeKit.',
+      'Hall: The pre-filter option does nothing for the AC0850, ' +
+        'which reports no pre-filter status this plugin can read. ' +
+        'The plugin leaves the pre-filter out of HomeKit.',
+      'Hall: The carbon filter option does nothing for the AC0850, ' +
+        'which reports no carbon filter status this plugin can read. ' +
+        'The plugin leaves the carbon filter out of HomeKit.',
+    ]);
   });
 
   it('keeps the existing option warnings ahead of the new ones', async () => {
@@ -426,7 +454,7 @@ describe('accessories.setup', () => {
       [
         { active: true, name: 'Bedroom', host: '10.0.1.16', ...allOn },
         { active: true, name: 'Study', model: 'AC0820', host: '10.0.1.17', ...allOn },
-        { active: true, name: 'Hall', model: 'AC0850', host: '10.0.1.18', light: true, temperature: true },
+        { active: true, name: 'Hall', model: 'AC1715', host: '10.0.1.18', light: true, temperature: true },
       ],
       uuid.generate
     );

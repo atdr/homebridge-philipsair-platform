@@ -566,6 +566,19 @@ names a dash-less counterpart), and there it gates the whole humidifier service,
 both humidifier setters, and a startup warning that the `humidifier` option does
 nothing.
 
+`unsupported` is also how a mapping records a sensor, light or filter key it has
+no register for, so the capability table can treat it as lacking on a model
+whose maps alone prove nothing (a dashed device can report keys no map names).
+`neverReports` counts a key every mapping lists here, and `hasHumidifier` drops
+the humidifier where every mapping lists `func`. The AC0850 lists `func`, `uil`,
+`aqil`, `temp`, `rh`, `fltsts0` and `fltsts2` in both dialects
+(`AC0850_ABSENT`): its dash-less dumps and ruaan-deysel's gen2 and gen3 entries
+show no humidifier, light or separate pre-filter, and it has one NanoProtect
+cartridge. The dashed firmware's missing temperature and humidity rest on it
+being the same hardware, not a dashed dump. A sensor the model records as absent
+gets a "has no ... sensor" startup warning (`recordsAbsent`), where a dash-less
+register the plugin cannot read yet keeps the issue #186 wording.
+
 A fifth field, **`modeMaps`**, is every model's auto/manual concept, and the
 only mechanism behind `TargetAirPurifierState`: there is no separate legacy
 `mode === 'M'` path. Its entries, in generic key space like everything else (so
@@ -688,7 +701,7 @@ The two variants, both **unvalidated**:
   `Sleep`, `Turbo`, `modeMaps.auto` `Auto General`; `iaql` `D03-32`; `pm25`
   `D03-33`; `fltsts1`/`flttotal1` `D05-14`/`D05-08` (ruaan lists the `D05-13`
   pre-filter as unavailable); no set flags; `cl` unsupported (ruaan exposes no
-  lock for the family).
+  lock for the family), plus the shared `AC0850_ABSENT` keys.
 - **AC1715 dash-less** (homebridge-philips-airplus `models.yaml`, MIT, plus
   ruaan's gen3 vocabulary): `D0310C` speeds 17 Sleep, 1 Medium, 2 Fast, 18
   Turbo, `modeMaps.auto` `D0310C` 0; `pwr` `D03102` (ruaan's `NEW2_POWER`;

@@ -393,7 +393,7 @@ describe('register dialects', () => {
     assert.equal(model.valueMaps.pwr.ON, 1);
     assert.equal(model.valueMaps.pwr[1], 'ON');
     assert.deepEqual(model.extraSetFlags, []);
-    assert.deepEqual(model.unsupported, ['cl']);
+    assert.deepEqual(model.unsupported, ['cl', 'func', 'uil', 'aqil', 'temp', 'rh', 'fltsts0', 'fltsts2']);
   });
 
   it('maps the dash-less AC1715 to D0310C, with Auto on the selector', () => {
@@ -626,8 +626,17 @@ describe('imported models', () => {
       assert.ok(config.unsupported.includes('func'), model);
       assert.equal(modelConfig.hasHumidifier(model), false, model);
     }
-    for (const model of ['AC0850', 'AC3829', undefined]) {
+    for (const model of ['AC3829', undefined]) {
       assert.equal(modelConfig.hasHumidifier(model), true, String(model));
+    }
+  });
+
+  //the AC0850 is a purifier only: neither dialect has a humidifier, which
+  //ruaan-deysel's gen2 and gen3 AC0850 entries agree with (no humidifiers)
+  it('offers no humidifier on the AC0850, in either dialect', () => {
+    assert.equal(modelConfig.hasHumidifier('AC0850'), false);
+    for (const dialect of ['dashless', 'dashed']) {
+      assert.ok(modelConfig({ model: 'AC0850', dialect }).unsupported.includes('func'), dialect);
     }
   });
 
@@ -727,10 +736,23 @@ describe('keys a model can never report', () => {
     assert.equal(modelConfig.neverReports('AC0651', 'fltsts0'), false);
   });
 
-  //the dashed AC0850 and the dashed AC1715 are not dash-less, so nothing
-  //proves what they leave unmapped is absent from their status
+  //A key every mapping lists as unsupported is one the model has no register
+  //for, whatever its dialect. The AC0850 records its light, temperature,
+  //humidity and the two filters its NanoProtect cartridge folds into one
+  it("never reads a key every one of the model's mappings lists as unsupported", () => {
+    for (const key of ['aqil', 'temp', 'rh', 'fltsts0', 'fltsts2']) {
+      assert.equal(modelConfig.neverReports('AC0850', key), true, key);
+      for (const dialect of ['dashless', 'dashed']) {
+        assert.ok(modelConfig({ model: 'AC0850', dialect }).unsupported.includes(key), `${dialect} ${key}`);
+      }
+    }
+    assert.equal(modelConfig.neverReports('AC0850', 'fltsts1'), false);
+  });
+
+  //the dashed AC1715 and the AC0650 are not dash-less and record nothing as
+  //unsupported, so nothing proves what they leave unmapped is absent
   it('claims nothing for a model with a dialect that is not dash-less', () => {
-    for (const model of ['AC0850', 'AC1715', 'AC0650']) {
+    for (const model of ['AC1715', 'AC0650']) {
       for (const key of sensorKeys) {
         assert.equal(modelConfig.neverReports(model, key), false, `${model} ${key}`);
       }
@@ -804,6 +826,19 @@ describe('capability table', () => {
 
       assert.deepEqual(lackedOptions(model), derived, model);
     }
+  });
+
+  it('offers the AC0850 only its one filter among the device options', () => {
+    assert.deepEqual(lackedOptions('AC0850'), [
+      'sleepSpeed',
+      'allergicFunc',
+      'humidifier',
+      'light',
+      'temperature',
+      'humidity',
+      'preFilter',
+      'carbonFilter',
+    ]);
   });
 
   it('claims nothing about an unmapped model or the default mapping', () => {
