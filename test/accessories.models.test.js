@@ -702,6 +702,7 @@ describe('keys a model can never report', () => {
 
   it('names the key each sensor, light and filter option reads', () => {
     assert.deepEqual(modelConfig.optionKeys, {
+      airQuality: 'iaql',
       light: 'aqil',
       temperature: 'temp',
       humidity: 'rh',
@@ -787,6 +788,7 @@ describe('capability table', () => {
     assert.deepEqual(deviceOptions, [
       'sleepSpeed',
       'allergicFunc',
+      'airQuality',
       'humidifier',
       'light',
       'temperature',
@@ -851,7 +853,7 @@ describe('capability table', () => {
   it('answers which options apply to a model', () => {
     const applies = (model) => deviceOptions.filter((option) => !lackedOptions(model).includes(option));
 
-    assert.deepEqual(applies('AC0950'), ['humidifier', 'humidity', 'preFilter', 'hepaFilter']);
+    assert.deepEqual(applies('AC0950'), ['airQuality', 'humidifier', 'humidity', 'preFilter', 'hepaFilter']);
     assert.deepEqual(applies('AC3829'), deviceOptions.slice(1));
     assert.deepEqual(applies(undefined), deviceOptions);
   });
@@ -860,5 +862,56 @@ describe('capability table', () => {
     assert.ok(Object.isFrozen(modelConfig.capabilities));
     assert.ok(Object.isFrozen(modelConfig.capabilities.AC0950));
     assert.ok(Object.isFrozen(modelConfig.capabilities.AC0950.lacks));
+  });
+});
+
+//Left unset, the air quality sensor and the filters follow the model: the air
+//quality sensor is on unless the model lacks it, as it always was, and a
+//filter is on only where every mapping the model has maps its status. A filter
+//service that never gets a reading would show no life left and ask for a
+//replacement, so nothing short of a mapped status turns one on
+describe('options that follow the model when left unset', () => {
+  const { defaultedOptions, onByDefault } = modelConfig;
+
+  it('names the options that follow the model', () => {
+    assert.deepEqual(defaultedOptions, ['airQuality', 'preFilter', 'hepaFilter', 'carbonFilter']);
+  });
+
+  it('turns on only the AC0850 filter its mappings read, and the air quality sensor', () => {
+    assert.equal(onByDefault('airQuality', 'AC0850'), true);
+    assert.equal(onByDefault('hepaFilter', 'AC0850'), true);
+    assert.equal(onByDefault('preFilter', 'AC0850'), false);
+    assert.equal(onByDefault('carbonFilter', 'AC0850'), false);
+  });
+
+  it('turns on both filters on a model that maps both', () => {
+    assert.equal(onByDefault('preFilter', 'AC0651'), true);
+    assert.equal(onByDefault('hepaFilter', 'AC0651'), true);
+    assert.equal(onByDefault('carbonFilter', 'AC0651'), false);
+  });
+
+  it('turns on no filter where nothing maps its status, and keeps the air quality sensor', () => {
+    for (const model of [undefined, 'AC0820', 'AC3829']) {
+      assert.equal(onByDefault('airQuality', model), true, String(model));
+      for (const option of ['preFilter', 'hepaFilter', 'carbonFilter']) {
+        assert.equal(onByDefault(option, model), false, `${option} on ${model}`);
+      }
+    }
+  });
+
+  it('never turns on an option that does not follow the model', () => {
+    for (const option of ['light', 'temperature', 'humidity', 'humidifier', 'sleepSpeed', 'allergicFunc']) {
+      assert.equal(onByDefault(option, 'AC0850'), false, option);
+    }
+  });
+
+  it('never turns on an option the capability table says the model lacks', () => {
+    for (const model of modelConfig.mappedModels) {
+      for (const option of defaultedOptions) {
+        if (modelConfig.lackedOptions(model).includes(option)) {
+          assert.equal(onByDefault(option, model), false, `${option} on ${model}`);
+        }
+      }
+    }
   });
 });

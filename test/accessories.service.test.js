@@ -646,6 +646,41 @@ describe('accessories.service optional services', () => {
     }
   });
 
+  describe('air quality sensor', () => {
+    //on unless the option says otherwise, as it always was
+    it('adds the air quality sensor when the option is left unset', () => {
+      const { accessory } = wireAccessory({}, 'air-quality-unset');
+
+      const service = accessory.getService(hap.Service.AirQualitySensor);
+      assert.ok(service, 'AirQualitySensor service was not added');
+      assert.ok(service.testCharacteristic(hap.Characteristic.PM2_5Density));
+    });
+
+    it('leaves the air quality sensor out, and removes a cached one, when airQuality is off', () => {
+      const accessory = Object.assign(new hap.Accessory('Cached', hap.uuid.generate('service-test-air-quality-off')), {
+        context: { config: { host: '192.168.1.142', port: 5683, airQuality: false } },
+      });
+      accessory.addService(hap.Service.AirQualitySensor, 'Air Quality', 'Air Quality');
+
+      wireAccessory({}, 'air-quality-off', accessory);
+
+      assert.ok(!accessory.getService(hap.Service.AirQualitySensor));
+    });
+
+    //every reading carries iaql and pm25, so the handler must cope with no
+    //service to push them to, and so must the unreachable path
+    it('takes readings and a lost device in its stride with the sensor off', async () => {
+      const { accessory, handler } = wireAccessory({ airQuality: false }, 'air-quality-off-readings');
+
+      await handler.processUpdate(JSON.stringify({ pwr: '1', om: '2', mode: 'P', cl: false, iaql: 3, pm25: 12 }));
+      handler.stalled = true;
+      handler.reportPollFailure(null);
+
+      assert.equal(handler.airQualityService, null);
+      assert.ok(!accessory.getService(hap.Service.AirQualitySensor));
+    });
+  });
+
   describe('temperature sensor', () => {
     it('adds the temperature sensor and reports the polled reading', async () => {
       const { accessory, handler } = wireAccessory({ temperature: true }, 'temperature-on');

@@ -7,6 +7,10 @@ const { validHost, validPort, validRefreshInterval, validFilterChangeThreshold }
 //able to tell it apart from a value the user actually typed
 const DEFAULT_MODEL = 'Air Purifier';
 
+//an option that follows the model when left unset: true or false when the
+//config says so, undefined otherwise, for accessories.setup.js to settle
+const chosen = (value) => (value === undefined || value === null ? undefined : Boolean(value));
+
 const Config = (deviceConfig) => {
   return {
     //enabled unless it says otherwise, the same idiom the platform log flags
@@ -36,9 +40,10 @@ const Config = (deviceConfig) => {
     humidifier: deviceConfig.humidifier || false,
     allergicFunc: deviceConfig.allergicFunc || false,
     sleepSpeed: deviceConfig.sleepSpeed || false,
-    preFilter: deviceConfig.preFilter || false,
-    carbonFilter: deviceConfig.carbonFilter || false,
-    hepaFilter: deviceConfig.hepaFilter || false,
+    airQuality: chosen(deviceConfig.airQuality),
+    preFilter: chosen(deviceConfig.preFilter),
+    carbonFilter: chosen(deviceConfig.carbonFilter),
+    hepaFilter: chosen(deviceConfig.hepaFilter),
   };
 };
 

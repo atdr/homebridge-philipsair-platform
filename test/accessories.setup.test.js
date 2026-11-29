@@ -440,8 +440,46 @@ describe('accessories.setup', () => {
     const [bedroom, hall] = deviceMap.values();
     const on = (device) => deviceOptions.filter((option) => device[option]);
 
-    assert.deepEqual(on(bedroom), ['humidifier', 'humidity', 'preFilter', 'hepaFilter']);
-    assert.deepEqual(on(hall), ['humidifier', 'light', 'humidity', 'preFilter', 'hepaFilter']);
+    assert.deepEqual(on(bedroom), ['airQuality', 'humidifier', 'humidity', 'preFilter', 'hepaFilter']);
+    assert.deepEqual(on(hall), ['airQuality', 'humidifier', 'light', 'humidity', 'preFilter', 'hepaFilter']);
+  });
+
+  //left unset, the air quality sensor and the filters follow the model, with
+  //no warning: nothing was asked for that the model cannot do
+  it('settles the options left unset from what the model reports', () => {
+    const { warn, restore } = capture();
+
+    Setup(
+      deviceMap,
+      [
+        { active: true, name: 'Hall', model: 'AC0850', host: '10.0.3.1' },
+        { active: true, name: 'Study', model: 'AC0651', host: '10.0.3.2' },
+        { active: true, name: 'Den', model: 'AC0820', host: '10.0.3.3' },
+      ],
+      uuid.generate
+    );
+    restore();
+
+    const [hall, study, den] = deviceMap.values();
+    const settled = (device) =>
+      Object.fromEntries(['airQuality', 'preFilter', 'hepaFilter', 'carbonFilter'].map((o) => [o, device[o]]));
+
+    assert.deepEqual(settled(hall), { airQuality: true, preFilter: false, hepaFilter: true, carbonFilter: false });
+    assert.deepEqual(settled(study), { airQuality: true, preFilter: true, hepaFilter: true, carbonFilter: false });
+    assert.deepEqual(settled(den), { airQuality: true, preFilter: false, hepaFilter: false, carbonFilter: false });
+    assert.deepEqual(warn, []);
+  });
+
+  it('keeps an explicit choice over what the model would default to', () => {
+    Setup(
+      deviceMap,
+      [{ active: true, name: 'Hall', model: 'AC0850', host: '10.0.3.1', airQuality: false, hepaFilter: false }],
+      uuid.generate
+    );
+
+    const [hall] = deviceMap.values();
+    assert.equal(hall.airQuality, false);
+    assert.equal(hall.hepaFilter, false);
   });
 
   //nothing is known about what an unmapped model, the default mapping, or a

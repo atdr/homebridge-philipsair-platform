@@ -465,6 +465,86 @@ describe('config.schema hides device options a model cannot use', () => {
     assert.match(section.description, /filter life/i);
   });
 
+  //The form writes a property's default into config.json when it saves, so a
+  //default there is a choice frozen for good. Only the air quality sensor has
+  //a default that is the same for every model; the filters follow the model,
+  //so they carry none, and the runtime settles them
+  it('gives a default only to an option whose default does not depend on the model', () => {
+    const { defaultedOptions, onByDefault } = require('../src/accessories/accessories.models');
+    const deviceProperties = schema.schema.properties.devices.items.properties;
+
+    for (const option of defaultedOptions) {
+      const onEverywhere = [undefined, ...mappedModels].every((key) => onByDefault(option, key));
+      assert.equal(deviceProperties[option].default, onEverywhere ? true : undefined, `${option} default`);
+    }
+  });
+
+  //A checkbox cannot say "follow the model": unticked reads as off. So each
+  //filter is a select whose first choice is null, which the Homebridge UI
+  //(formatFormData, Config UI X 5.30.1) leaves out of config.json on save, as it
+  //does any empty boolean field. A titleMap with its own null entry also stops
+  //the UI adding a "None" choice of its own. The property stays a boolean so a
+  //config already holding true or false validates and shows as On or Off.
+  const FILTERS = ['preFilter', 'hepaFilter', 'carbonFilter'];
+
+  it('offers each filter as Automatic, On or Off', () => {
+    const deviceProperties = schema.schema.properties.devices.items.properties;
+
+    for (const filter of FILTERS) {
+      const item = findLayoutItem(schema.layout, `devices[].${filter}`);
+      assert.equal(item.type, 'select', `${filter} layout type`);
+      assert.deepEqual(
+        item.titleMap.map((choice) => choice.value),
+        [null, true, false],
+        `${filter} choices`
+      );
+      assert.match(item.titleMap[0].name, /^Automatic/, `${filter} first choice`);
+      assert.deepEqual(
+        item.titleMap.slice(1).map((choice) => choice.name),
+        ['On', 'Off'],
+        `${filter} explicit choices`
+      );
+      assert.equal(deviceProperties[filter].type, 'boolean', `${filter} type`);
+      assert.equal(deviceProperties[filter].enum, undefined, `${filter} enum`);
+      assert.equal(deviceProperties[filter].oneOf, undefined, `${filter} oneOf`);
+    }
+  });
+
+  it('settles each filter choice the way the runtime does, for every model', () => {
+    const Setup = require('../src/accessories/accessories.setup');
+    const { uuid } = require('@homebridge/hap-nodejs');
+    const { onByDefault } = require('../src/accessories/accessories.models');
+    const logger = require('../src/utils/logger');
+    const noop = () => {};
+    logger.configure({ info: noop, warn: noop, error: noop }, {});
+
+    //what the UI saves for a choice: nothing for null, the boolean otherwise
+    const saved = (filter, value) => (value === null ? {} : { [filter]: value });
+
+    for (const filter of FILTERS) {
+      const item = findLayoutItem(schema.layout, `devices[].${filter}`);
+
+      for (const model of [undefined, ...mappedModels]) {
+        for (const { value } of item.titleMap) {
+          const deviceMap = new Map();
+          const device = {
+            active: true,
+            name: 'Hall',
+            host: '10.0.9.1',
+            ...(model && { model }),
+            ...saved(filter, value),
+          };
+          Setup(deviceMap, [device], uuid.generate);
+
+          const [settled] = deviceMap.values();
+          const expected =
+            value === null ? onByDefault(filter, model) : value && !lackedOptions(model).includes(filter);
+          assert.equal(settled[filter], expected, `${filter} = ${value} on ${model || 'no model'}`);
+        }
+      }
+    }
+  });
+
   it('shows the option rather than failing when the form model is not there yet', () => {
     const run = new Function('model', 'arrayIndices', conditionOf('sleepSpeed').functionBody);
     assert.equal(run(undefined, [0]), true);

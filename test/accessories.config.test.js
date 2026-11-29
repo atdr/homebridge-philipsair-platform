@@ -27,10 +27,29 @@ describe('accessories.config', () => {
       humidifier: false,
       allergicFunc: false,
       sleepSpeed: false,
-      preFilter: false,
-      carbonFilter: false,
-      hepaFilter: false,
+      //unset until accessories.setup.js settles them from the model
+      airQuality: undefined,
+      preFilter: undefined,
+      carbonFilter: undefined,
+      hepaFilter: undefined,
     });
+  });
+
+  //these four follow the model when left unset, so an explicit false has to
+  //survive shaping as false rather than read as unset
+  it('leaves the options that follow the model unset, and keeps an explicit choice', () => {
+    const device = Config({
+      name: 'Purifier',
+      host: '10.0.0.2',
+      airQuality: false,
+      hepaFilter: false,
+      preFilter: true,
+    });
+
+    assert.equal(device.airQuality, false);
+    assert.equal(device.hepaFilter, false);
+    assert.equal(device.preFilter, true);
+    assert.equal(device.carbonFilter, undefined);
   });
 
   //the shaped value cannot say whether it was typed or defaulted, and the
