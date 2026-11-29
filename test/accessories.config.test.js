@@ -61,7 +61,8 @@ describe('accessories.config', () => {
     const noop = () => {};
     logger.configure({ info: noop, warn: (message) => warnings.push(message), error: noop }, {});
 
-    for (const value of [{ toString: null }, Object.create(null), Symbol('x'), 'yes', 1]) {
+    //every shape config.json can hold that is neither a boolean, "auto" nor null
+    for (const value of [JSON.parse('{ "toString": null }'), { valueOf: 1 }, ['on'], 'yes', 1]) {
       warnings.length = 0;
       const device = Config({ name: 'Purifier', host: '10.0.0.2', hepaFilter: value });
       assert.equal(device.hepaFilter, undefined, `${typeof value} follows the model`);

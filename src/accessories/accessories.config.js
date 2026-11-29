@@ -23,15 +23,11 @@ const chosen = (option, value) => {
 };
 
 //a hand-written value as text for a warning. Template coercion throws on some
-//shapes ({ "toString": null }, a symbol), and Config runs for every device with
-//no catch around it, so one bad value must not stop the rest being set up
-const shown = (value) => {
-  try {
-    return JSON.stringify(value) ?? String(value);
-  } catch {
-    return typeof value;
-  }
-};
+//shapes, such as { "toString": null }, and Config runs for every device with no
+//catch around it, so one bad value would stop the rest being set up. The value
+//comes from config.json, and JSON.stringify cannot throw on anything parsed
+//from JSON
+const shown = (value) => JSON.stringify(value);
 
 const Config = (deviceConfig) => {
   return {
