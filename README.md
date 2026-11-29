@@ -797,13 +797,6 @@ endorsement by them.
     reported are kept across restarts, so they still show after
     one while the device is offline.
 
-[^model-option]: Some models have no register for this. For those the plugin
-    leaves the tile out of HomeKit and says so in the log at
-    startup, and an accessory that already has the tile loses it,
-    along with any automation or scene that used it.
-    [Other controls](https://github.com/atdr/homebridge-philipsair-platform/blob/main/docs/controls.md#other-controls)
-    names the models.
-
 [^sleep-speed]: Ignored for models that have their own speed mapping. Those use
     the right speeds automatically, and the plugin warns when the
     option cannot do anything.
@@ -813,6 +806,13 @@ endorsement by them.
     [Fan speed and Auto](https://github.com/atdr/homebridge-philipsair-platform/blob/main/docs/controls.md#fan-speed-and-auto)
     does not mention `allergicFunc`, and the plugin warns when the
     option cannot do anything. Manual never starts the allergen mode.
+
+[^model-option]: Some models have no register for this. For those the plugin
+    leaves the tile out of HomeKit and says so in the log at
+    startup, and an accessory that already has the tile loses it,
+    along with any automation or scene that used it.
+    [Other controls](https://github.com/atdr/homebridge-philipsair-platform/blob/main/docs/controls.md#other-controls)
+    names the models.
 
 [^filter-default]: Left unset, a filter is on where the model's mapping reads
     that filter's life, and off on every other model, including
