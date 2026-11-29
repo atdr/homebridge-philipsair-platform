@@ -140,7 +140,10 @@ Each option carries an evidence obligation from Gates 3–4:
    and the HomeKit control. Evidence: the key absent from **every** Gate 3 dump,
    in every relevant device state, not merely a mapping you have not worked out.
    This removes a control from users' Home apps, so an unproven absence belongs
-   in an issue, not in this field.
+   in an issue, not in this field. A sensor, light or filter key listed in
+   **every** mapping of a model (each dialect too) also makes the capability
+   table treat that option as lacking, which hides it in the config UI; keep the
+   per-key source comment (the AC0850's `AC0850_ABSENT` is the pattern).
 7. **`modeMaps` entry** (every mapped model with an Auto): the register values
    that mean Auto, whether in a `mode` register (AC1715 `'Auto General'`, AC3036
    `'AG'`) or in a speed register (AC0850 `D0310C` 0). Evidence: Gate 3 dumps

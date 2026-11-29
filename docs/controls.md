@@ -155,3 +155,11 @@ unless one is already on.
     one that cannot work.
 - The AC0651 gets no light, temperature, humidity or carbon filter tile: its
   mapping has no register for any of them.
+- The AC0850 is a purifier only, with one NanoProtect filter cartridge, in both
+  its register dialects. It gets no humidifier, light, temperature, humidity,
+  pre-filter or carbon filter tile. Its one filter's life shows as the HEPA
+  filter. The dash-less AC0850/31 reports none of the others, and
+  ha-philips-airpurifier lists no light or humidifier for either dialect and
+  marks the separate pre-filter unavailable. For the dashed firmware, the
+  missing temperature and humidity sensors rest on it being the same hardware,
+  not on a dashed status dump.

@@ -385,7 +385,8 @@ describe('config.schema hides device options a model cannot use', () => {
       assert.equal(resolveModel({ model: typed }).key, 'AC0850', typed);
       assert.equal(visible('sleepSpeed', { model: typed }), false, typed);
       assert.equal(visible('allergicFunc', { model: typed }), false, typed);
-      assert.equal(visible('preFilter', { model: typed }), true, typed);
+      assert.equal(visible('preFilter', { model: typed }), false, typed);
+      assert.equal(visible('hepaFilter', { model: typed }), true, typed);
     }
   });
 
@@ -452,6 +453,16 @@ describe('config.schema hides device options a model cannot use', () => {
     for (const option of deviceOptions) {
       assert.equal(visible(option, { model: 'AC0651', [option]: true }), true, option);
     }
+  });
+
+  //the section lists only what a device may or may not have; the air quality
+  //sensor and filter life are not in it, so it says where they went
+  it('names the section of optional accessories and says what is always shown', () => {
+    const trail = findLayoutPath(schema.layout, 'devices[].humidifier');
+    const section = trail[trail.length - 2];
+    assert.equal(section.title, 'Optional accessories');
+    assert.match(section.description, /air quality/i);
+    assert.match(section.description, /filter life/i);
   });
 
   it('shows the option rather than failing when the form model is not there yet', () => {

@@ -178,9 +178,10 @@ Each entry in the `devices` array is one purifier. Three fields are required:
 <summary>Optional device options</summary>
 
 The Homebridge UI offers an option only where it can do something for the model
-you entered, so the AC0850, for example, shows no `sleepSpeed` or `allergicFunc`
-toggle. An option you already switched on stays on show, so you can switch it
-off. A model without a mapping of its own keeps every option.
+you entered, so the AC0850, for example, shows only the `hepaFilter` toggle
+among the optional accessories and extras. An option you already switched on
+stays on show, so you can switch it off. A model without a mapping of its own
+keeps every option.
 
 | Option                  | Description                                                                                                                                                                            | Default     |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |

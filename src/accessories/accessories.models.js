@@ -7,7 +7,8 @@
 //device state to derive the HomeKit rotation speed; 'keyMaps' translate the
 //generic keys to model-specific registers; 'valueMaps' translate values in
 //both directions; 'extraSetFlags' are extra CLI flags for set commands;
-//'unsupported' lists generic keys the model has no register for at all;
+//'unsupported' lists generic keys the model has no register for at all, so
+//they are never written and never appear in its status;
 //'modeMaps' is the model's auto/manual concept, the one mechanism behind
 //HomeKit's auto/manual selector on every model: its 'auto' entry holds the
 //register values that mean Auto, which is never one of the 'speeds'. Manual
@@ -40,6 +41,31 @@ const DEFAULT_SLEEP_SPEEDS = [{ om: 's' }, ...DEFAULT_SPEEDS];
 //write 'om' alone and nothing confirms that 'om' takes an unknown model out of
 //Auto; sending 'mode=M' beside a speed is a write no tested model has had
 const DEFAULT_MODE_MAPS = { auto: { mode: 'P' }, allergen: { mode: 'A' }, manual: { mode: 'M' } };
+
+//What the AC0850 has no register for, in either dialect. It is a purifier
+//only, with one filter cartridge, and these are recorded rather than inferred
+//from what its maps leave out, because a dashed device can report keys no map
+//names. Sources: the dash-less AC0850/31 status dumps of 2026-11-16 (on) and
+//2026-11-17 (off), and ruaan-deysel/ha-philips-airpurifier's AC0850 entries
+//(device_models.py, _CONFIG_AC0850_GEN2 for the dashed firmware and
+//_CONFIG_AC0850_GEN3 for the dash-less one).
+const AC0850_ABSENT = Object.freeze([
+  //no humidifier: neither ruaan-deysel entry has one, nor do the dumps
+  'func',
+  //no light to drive or read: both entries have lights=[]
+  'uil',
+  'aqil',
+  //no temperature or humidity sensor: neither dump reports one, and neither
+  //ruaan-deysel entry lists one. For the dashed firmware this rests on it
+  //being the same hardware, not on a dashed status dump
+  'temp',
+  'rh',
+  //one NanoProtect cartridge with one life, D0540E/D05408 (fltsts1): both
+  //entries mark the separate pre-filter (D05-13) unavailable, and neither
+  //lists a carbon filter of its own
+  'fltsts0',
+  'fltsts2',
+]);
 
 //the AC0850's two manual steps, shared by its speeds and its fan level steps
 const AC0850_SLEEP = Object.freeze({ D0310A: 2, D0310C: 17 });
@@ -186,7 +212,7 @@ const models = {
     //never sends 'mode=...' / 'cl=...' and offers no child lock. Auto/manual
     //is still offered, through modeMaps, because Auto lives in D0310C.
     //Issue #46 carries the hardware experiment that can overturn this.
-    unsupported: ['mode', 'cl'],
+    unsupported: ['mode', 'cl', ...AC0850_ABSENT],
     dialect: 'dashless',
     dialects: {
       //Unvalidated: no dashed AC0850 has been tested with this plugin.
@@ -220,7 +246,7 @@ const models = {
         },
         //ruaan-deysel exposes no child lock for this family, and the
         //dash-less unit reports none either
-        unsupported: ['cl'],
+        unsupported: ['cl', ...AC0850_ABSENT],
       },
     },
   },
@@ -897,9 +923,17 @@ modelConfig.hasOwnSpeeds = (key) => Boolean(key && models[key] && models[key].sp
 //option can do anything for it
 modelConfig.hasAllergenMode = (key) => Boolean((modeMapsFor(key) || {}).allergen);
 
+//every mapping a model has: its plain fields and each dialect variant
+const mappingsOf = (model) => [model, ...Object.values(model.dialects || {})];
+
+//whether a mapping records a generic key as one it has no register for
+const lists = (entry, generic) => (entry.unsupported || []).includes(generic);
+
 //whether a model has a humidifier on/off the plugin can drive, i.e. whether
-//the humidifier option can do anything for it
-modelConfig.hasHumidifier = (key) => !(key && models[key] && (models[key].unsupported || []).includes('func'));
+//the humidifier option can do anything for it: not when every mapping it has
+//lists func as unsupported
+modelConfig.hasHumidifier = (key) =>
+  !(key && models[key] && mappingsOf(models[key]).every((entry) => lists(entry, 'func')));
 
 //the generic key each sensor, light and filter option reads its HomeKit state
 //from in processUpdate. The light writes uil too, but its state is aqil
@@ -921,9 +955,16 @@ const isDashless = (entry) => {
   return registers.length > 0 && registers.every((register) => DIALECT_KEYS.dashless.test(register));
 };
 
+//whether every mapping a model has records a generic key as unsupported: the
+//device has nothing behind it, as opposed to the plugin not reading it yet
+modelConfig.recordsAbsent = (key, generic) =>
+  Boolean(key && models[key] && mappingsOf(models[key]).every((entry) => lists(entry, generic)));
+
 //whether the model data proves a model can never report a generic key: every
-//mapping it has is dash-less and none maps the key. Nothing is known about
-//what a legacy, dashed or unmapped device leaves out, so they never qualify
+//mapping it has either lists the key as unsupported, or is dash-less and does
+//not map it. What a legacy, dashed or unmapped device leaves out of its maps
+//proves nothing, since such a device can report keys no map names, so for
+//those only a recorded 'unsupported' counts
 modelConfig.neverReports = (key, generic) => {
   const model = key && models[key];
 
@@ -931,8 +972,8 @@ modelConfig.neverReports = (key, generic) => {
     return false;
   }
 
-  return [model, ...Object.values(model.dialects || {})].every(
-    (entry) => isDashless(entry) && !(entry.keyMaps || {})[generic]
+  return mappingsOf(model).every(
+    (entry) => lists(entry, generic) || (isDashless(entry) && !(entry.keyMaps || {})[generic])
   );
 };
 
@@ -959,11 +1000,13 @@ const DEVICE_OPTIONS = Object.freeze([
 //What each option rests on:
 //- sleepSpeed: the model brings its own speeds (hasOwnSpeeds).
 //- allergicFunc: its modeMaps have no allergen entry (hasAllergenMode).
-//- humidifier: it lists 'func' as unsupported (hasHumidifier).
-//- light, temperature, humidity and the filters: every mapping it has is
-//  dash-less and none maps the key the option reads (neverReports). The
-//  temperature here is one the plugin cannot read yet (issue #186), not one
-//  the device has no sensor for.
+//- humidifier: every mapping it has lists 'func' as unsupported
+//  (hasHumidifier).
+//- light, temperature, humidity and the filters: every mapping it has either
+//  lists the key the option reads as unsupported, or is dash-less and does not
+//  map it (neverReports). On the dash-less models other than the AC0850 the
+//  temperature is one the plugin cannot read yet (issue #186), not one the
+//  device has no sensor for.
 //
 //It is kept as written data rather than computed, so it can be read on its own.
 //test/accessories.models.test.js checks it against the rules above, so a
@@ -974,7 +1017,18 @@ const CAPABILITIES = {
   AC3036: { lacks: ['sleepSpeed', 'allergicFunc'] },
   AC1715: { lacks: ['sleepSpeed', 'allergicFunc'] },
   AC3829: { lacks: ['sleepSpeed'] },
-  AC0850: { lacks: ['sleepSpeed', 'allergicFunc'] },
+  AC0850: {
+    lacks: [
+      'sleepSpeed',
+      'allergicFunc',
+      'humidifier',
+      'light',
+      'temperature',
+      'humidity',
+      'preFilter',
+      'carbonFilter',
+    ],
+  },
   AC0651: { lacks: ['sleepSpeed', 'allergicFunc', 'light', 'temperature', 'humidity', 'carbonFilter'] },
   AC0650: { lacks: ['sleepSpeed', 'allergicFunc'] },
   AC1214: { lacks: ['sleepSpeed'] },
