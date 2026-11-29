@@ -258,7 +258,7 @@
             {
               "key": "devices[]",
               "type": "section",
-              "title": "Home app display",
+              "title": "Purifier details",
               "expandable": true,
               "expanded": false,
               "condition": {
