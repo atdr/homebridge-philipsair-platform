@@ -173,13 +173,35 @@ describe('config.schema', () => {
   //applied. Applying them would hide a setting that still takes effect:
   //cliDebug and extendedError keep shaping the log with debug or error off,
   //and host is required even on an inactive device. So they stay unconditional.
+  //a condition on any enclosing section hides the field just as surely as one
+  //on the field itself, so the whole path down to it must be unconditional
   it('keeps the log switches and the connection fields on show', () => {
+    //like findLayoutPath, but a plain string entry counts as the field too
+    const pathTo = (node, key, trail = []) => {
+      if (node === key || (node && typeof node === 'object' && node.key === key)) {
+        return [...trail, node];
+      }
+      const children = Array.isArray(node) ? node : node && typeof node === 'object' ? node.items : undefined;
+      const next = Array.isArray(node) ? trail : [...trail, node];
+      for (const child of children || []) {
+        const found = pathTo(child, key, next);
+        if (found) {
+          return found;
+        }
+      }
+      return undefined;
+    };
     for (const key of ['cliDebug', 'extendedError', 'devices[].host', 'devices[].port', 'devices[].refreshInterval']) {
-      //a plain string entry is a field with no options, so no condition
-      const asString = JSON.stringify(schema.layout).includes(`"${key}"`);
-      const item = findLayoutItem(schema.layout, key);
-      assert.ok(item || asString, `${key} is missing from the layout`);
-      assert.equal(item && item.condition, undefined, `${key} must not be conditional`);
+      const trail = pathTo(schema.layout, key);
+      assert.ok(trail, `${key} is missing from the layout`);
+      for (const node of trail) {
+        const where = typeof node === 'string' ? node : node.key || node.title || node.type;
+        assert.equal(
+          typeof node === 'object' ? node.condition : undefined,
+          undefined,
+          `${key} sits under a condition on ${where}`
+        );
+      }
     }
   });
 
