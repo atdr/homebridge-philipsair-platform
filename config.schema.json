@@ -107,6 +107,12 @@
               "placeholder": 60,
               "description": "Shortest time the plugin waits after a reading before asking the device for another one, by re-subscribing. It waits longer than this on a device where re-subscribing turns out to cost more than waiting does, which it learns as it goes. Raise it if your device reports on its own often enough; set it to 0 to switch the refresh off and rely entirely on the device. Values below 15 are treated as 15."
             },
+            "airQuality": {
+              "title": "Air quality sensor",
+              "type": "boolean",
+              "default": true,
+              "description": "Show the device's air quality and PM2.5 reading as a sensor in HomeKit. Untick it if another sensor already covers the room."
+            },
             "humidifier": {
               "title": "Humidifier",
               "type": "boolean",
@@ -140,17 +146,17 @@
             "preFilter": {
               "title": "Pre Filter",
               "type": "boolean",
-              "description": "Expose pre-filter status to HomeKit."
+              "description": "Expose pre-filter status to HomeKit. Automatic turns it on where the model reports its pre-filter life, and off elsewhere."
             },
             "carbonFilter": {
               "title": "Active Carbon Filter",
               "type": "boolean",
-              "description": "Expose active carbon filter status to HomeKit."
+              "description": "Expose active carbon filter status to HomeKit. Automatic turns it on where the model reports its carbon filter life, and off elsewhere."
             },
             "hepaFilter": {
               "title": "HEPA Filter",
               "type": "boolean",
-              "description": "Expose HEPA/NanoProtect filter status to HomeKit."
+              "description": "Expose HEPA/NanoProtect filter status to HomeKit. Automatic turns it on where the model reports its HEPA filter life, and off elsewhere."
             },
             "filterChangeThreshold": {
               "title": "Filter Change Threshold",
@@ -252,7 +258,7 @@
             {
               "key": "devices[]",
               "type": "section",
-              "title": "Home app display",
+              "title": "Purifier details",
               "expandable": true,
               "expanded": false,
               "condition": {
@@ -263,14 +269,108 @@
             {
               "key": "devices[]",
               "type": "section",
-              "title": "Optional accessories",
-              "description": "The air quality sensor is always shown. Filter life is under Extras, and stays off unless you switch it on.",
+              "title": "Purifier features",
               "expandable": true,
               "expanded": false,
               "condition": {
                 "functionBody": "try { return model.devices[arrayIndices[0]].active } catch(e){ return false }"
               },
               "items": [
+                {
+                  "key": "devices[].sleepSpeed",
+                  "condition": {
+                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.sleepSpeed) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC3036\",\"AC1715\",\"AC3829\",\"AC0850\",\"AC0651\",\"AC0650\",\"AC1214\",\"AC2729\",\"AC2889\",\"AC2936\",\"AC2939\",\"AC2958\",\"AC2959\",\"AC3033\",\"AC3039\",\"AC3055\",\"AC3059\",\"AC3259\",\"AC3836\",\"AC3854\",\"AC3858\",\"AC4236\",\"AC4550\",\"AC4558\",\"AC5659\",\"AC5660\",\"AC0950\",\"AC0951\",\"AC2210\",\"AC2220\",\"AC2221\",\"AC3210\",\"AC3220\",\"AC3221\",\"AC3420\",\"AC3421\",\"AC3737\",\"AC4220\",\"AC4221\",\"AMF765\"].indexOf(key) === -1; } catch (e) { return true; }"
+                  }
+                },
+                {
+                  "key": "devices[].allergicFunc",
+                  "condition": {
+                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.allergicFunc) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC3036\",\"AC1715\",\"AC0850\",\"AC0651\",\"AC0650\",\"AC2936\",\"AC2939\",\"AC2958\",\"AC2959\",\"AC3033\",\"AC3039\",\"AC3055\",\"AC3059\",\"AC3836\",\"AC3854\",\"AC3858\",\"AC4236\",\"AC0950\",\"AC0951\",\"AC2210\",\"AC2220\",\"AC2221\",\"AC3210\",\"AC3220\",\"AC3221\",\"AC3420\",\"AC3421\",\"AC3737\",\"AC4220\",\"AC4221\",\"AMF765\"].indexOf(key) === -1; } catch (e) { return true; }"
+                  }
+                },
+                {
+                  "key": "devices[].preFilter",
+                  "type": "select",
+                  "titleMap": [
+                    {
+                      "name": "Automatic (on where the model reports its pre-filter life)"
+                    },
+                    {
+                      "value": true,
+                      "name": "On"
+                    },
+                    {
+                      "value": false,
+                      "name": "Off"
+                    }
+                  ],
+                  "condition": {
+                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.preFilter === true) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\"].indexOf(key) === -1; } catch (e) { return true; }"
+                  }
+                },
+                {
+                  "key": "devices[].carbonFilter",
+                  "type": "select",
+                  "titleMap": [
+                    {
+                      "name": "Automatic (on where the model reports its carbon filter life)"
+                    },
+                    {
+                      "value": true,
+                      "name": "On"
+                    },
+                    {
+                      "value": false,
+                      "name": "Off"
+                    }
+                  ],
+                  "condition": {
+                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.carbonFilter === true) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\",\"AC0651\",\"AC0950\",\"AC0951\",\"AC2210\",\"AC2220\",\"AC2221\",\"AC3210\",\"AC3220\",\"AC3221\",\"AC3420\",\"AC3421\",\"AC3737\",\"AC4220\",\"AC4221\",\"AMF765\"].indexOf(key) === -1; } catch (e) { return true; }"
+                  }
+                },
+                {
+                  "key": "devices[].hepaFilter",
+                  "type": "select",
+                  "titleMap": [
+                    {
+                      "name": "Automatic (on where the model reports its HEPA filter life)"
+                    },
+                    {
+                      "value": true,
+                      "name": "On"
+                    },
+                    {
+                      "value": false,
+                      "name": "Off"
+                    }
+                  ],
+                  "condition": {
+                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.hepaFilter === true) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [].indexOf(key) === -1; } catch (e) { return true; }"
+                  }
+                },
+                {
+                  "key": "devices[].filterChangeThreshold",
+                  "type": "number"
+                }
+              ]
+            },
+            {
+              "key": "devices[]",
+              "type": "section",
+              "title": "Optional accessories",
+              "description": "The air quality sensor is on unless you untick it. Filter life, under Purifier features, is Automatic unless you choose: on where the model reports it.",
+              "expandable": true,
+              "expanded": false,
+              "condition": {
+                "functionBody": "try { return model.devices[arrayIndices[0]].active } catch(e){ return false }"
+              },
+              "items": [
+                {
+                  "key": "devices[].airQuality",
+                  "condition": {
+                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.airQuality) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [].indexOf(key) === -1; } catch (e) { return true; }"
+                  }
+                },
                 {
                   "key": "devices[].humidifier",
                   "condition": {
@@ -294,52 +394,6 @@
                   "condition": {
                     "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.humidity) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\",\"AC0651\"].indexOf(key) === -1; } catch (e) { return true; }"
                   }
-                }
-              ]
-            },
-            {
-              "key": "devices[]",
-              "type": "section",
-              "title": "Extras",
-              "expandable": true,
-              "expanded": false,
-              "condition": {
-                "functionBody": "try { return model.devices[arrayIndices[0]].active } catch(e){ return false }"
-              },
-              "items": [
-                {
-                  "key": "devices[].sleepSpeed",
-                  "condition": {
-                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.sleepSpeed) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC3036\",\"AC1715\",\"AC3829\",\"AC0850\",\"AC0651\",\"AC0650\",\"AC1214\",\"AC2729\",\"AC2889\",\"AC2936\",\"AC2939\",\"AC2958\",\"AC2959\",\"AC3033\",\"AC3039\",\"AC3055\",\"AC3059\",\"AC3259\",\"AC3836\",\"AC3854\",\"AC3858\",\"AC4236\",\"AC4550\",\"AC4558\",\"AC5659\",\"AC5660\",\"AC0950\",\"AC0951\",\"AC2210\",\"AC2220\",\"AC2221\",\"AC3210\",\"AC3220\",\"AC3221\",\"AC3420\",\"AC3421\",\"AC3737\",\"AC4220\",\"AC4221\",\"AMF765\"].indexOf(key) === -1; } catch (e) { return true; }"
-                  }
-                },
-                {
-                  "key": "devices[].allergicFunc",
-                  "condition": {
-                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.allergicFunc) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC3036\",\"AC1715\",\"AC0850\",\"AC0651\",\"AC0650\",\"AC2936\",\"AC2939\",\"AC2958\",\"AC2959\",\"AC3033\",\"AC3039\",\"AC3055\",\"AC3059\",\"AC3836\",\"AC3854\",\"AC3858\",\"AC4236\",\"AC0950\",\"AC0951\",\"AC2210\",\"AC2220\",\"AC2221\",\"AC3210\",\"AC3220\",\"AC3221\",\"AC3420\",\"AC3421\",\"AC3737\",\"AC4220\",\"AC4221\",\"AMF765\"].indexOf(key) === -1; } catch (e) { return true; }"
-                  }
-                },
-                {
-                  "key": "devices[].preFilter",
-                  "condition": {
-                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.preFilter) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\"].indexOf(key) === -1; } catch (e) { return true; }"
-                  }
-                },
-                {
-                  "key": "devices[].carbonFilter",
-                  "condition": {
-                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.carbonFilter) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\",\"AC0651\",\"AC0950\",\"AC0951\",\"AC2210\",\"AC2220\",\"AC2221\",\"AC3210\",\"AC3220\",\"AC3221\",\"AC3420\",\"AC3421\",\"AC3737\",\"AC4220\",\"AC4221\",\"AMF765\"].indexOf(key) === -1; } catch (e) { return true; }"
-                  }
-                },
-                {
-                  "key": "devices[].hepaFilter",
-                  "condition": {
-                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.hepaFilter) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [].indexOf(key) === -1; } catch (e) { return true; }"
-                  }
-                },
-                {
-                  "key": "devices[].filterChangeThreshold",
-                  "type": "number"
                 }
               ]
             }

@@ -27,10 +27,48 @@ describe('accessories.config', () => {
       humidifier: false,
       allergicFunc: false,
       sleepSpeed: false,
-      preFilter: false,
-      carbonFilter: false,
-      hepaFilter: false,
+      //unset until accessories.setup.js settles them from the model
+      airQuality: undefined,
+      preFilter: undefined,
+      carbonFilter: undefined,
+      hepaFilter: undefined,
     });
+  });
+
+  //these four follow the model when left unset, so an explicit false has to
+  //survive shaping as false rather than read as unset
+  it('leaves the options that follow the model unset, and keeps an explicit choice', () => {
+    const device = Config({
+      name: 'Purifier',
+      host: '10.0.0.2',
+      airQuality: false,
+      hepaFilter: false,
+      preFilter: true,
+    });
+
+    assert.equal(device.airQuality, false);
+    assert.equal(device.hepaFilter, false);
+    assert.equal(device.preFilter, true);
+    assert.equal(device.carbonFilter, undefined);
+  });
+
+  //Config runs for every device with no catch around it, so a value that cannot
+  //even be turned into text must still only warn, or one bad device would stop
+  //every device being set up
+  it('warns about a hand-written value of any shape instead of throwing', () => {
+    const logger = require('../src/utils/logger');
+    const warnings = [];
+    const noop = () => {};
+    logger.configure({ info: noop, warn: (message) => warnings.push(message), error: noop }, {});
+
+    //every shape config.json can hold that is neither a boolean, "auto" nor null
+    for (const value of [JSON.parse('{ "toString": null }'), { valueOf: 1 }, ['on'], 'yes', 1]) {
+      warnings.length = 0;
+      const device = Config({ name: 'Purifier', host: '10.0.0.2', hepaFilter: value });
+      assert.equal(device.hepaFilter, undefined, `${typeof value} follows the model`);
+      assert.equal(warnings.length, 1, `${typeof value} warns once`);
+      assert.match(warnings[0], /hepaFilter/);
+    }
   });
 
   //the shaped value cannot say whether it was typed or defaulted, and the

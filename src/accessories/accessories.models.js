@@ -938,6 +938,7 @@ modelConfig.hasHumidifier = (key) =>
 //the generic key each sensor, light and filter option reads its HomeKit state
 //from in processUpdate. The light writes uil too, but its state is aqil
 modelConfig.optionKeys = Object.freeze({
+  airQuality: 'iaql',
   light: 'aqil',
   temperature: 'temp',
   humidity: 'rh',
@@ -982,6 +983,7 @@ modelConfig.neverReports = (key, generic) => {
 const DEVICE_OPTIONS = Object.freeze([
   'sleepSpeed',
   'allergicFunc',
+  'airQuality',
   'humidifier',
   'light',
   'temperature',
@@ -1079,6 +1081,30 @@ modelConfig.capabilities = Object.freeze(CAPABILITIES);
 //unmapped model or the default mapping
 modelConfig.lackedOptions = (key) =>
   (key && Object.prototype.hasOwnProperty.call(CAPABILITIES, key) && CAPABILITIES[key].lacks) || [];
+
+//The options that follow the model when the config leaves them unset. The air
+//quality sensor is on unless the model lacks it, as it always was. A filter is
+//on only where every mapping the model has maps that filter's status: a filter
+//service that never gets a reading shows no life left and asks for a
+//replacement, so an unmapped or legacy model keeps it off, as before.
+const DEFAULTED_OPTIONS = Object.freeze(['airQuality', 'preFilter', 'hepaFilter', 'carbonFilter']);
+
+modelConfig.defaultedOptions = DEFAULTED_OPTIONS;
+
+//whether an option left unset is on for a resolved model key
+modelConfig.onByDefault = (option, key) => {
+  if (!DEFAULTED_OPTIONS.includes(option) || modelConfig.lackedOptions(key).includes(option)) {
+    return false;
+  }
+  if (option === 'airQuality') {
+    return true;
+  }
+
+  const generic = modelConfig.optionKeys[option];
+  const model = key && models[key];
+
+  return Boolean(model && mappingsOf(model).every((entry) => Boolean((entry.keyMaps || {})[generic])));
+};
 
 //every field a model entry uses, for the drift guard in test/docs.test.js
 modelConfig.modelFields = [

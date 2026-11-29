@@ -26,6 +26,7 @@
           "refreshInterval": 60,
           "manufacturer": "Philips",
           "serialNumber": "000000",
+          "airQuality": true,
           "humidifier": false,
           "light": false,
           "temperature": false,

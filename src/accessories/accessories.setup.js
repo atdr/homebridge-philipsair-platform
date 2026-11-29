@@ -2,7 +2,7 @@
 
 const logger = require('../utils/logger');
 const Config = require('./accessories.config');
-const { resolveModel, lackedOptions, recordsAbsent } = require('./accessories.models');
+const { resolveModel, lackedOptions, recordsAbsent, defaultedOptions, onByDefault } = require('./accessories.models');
 
 //what the warning says about an option the capability table says can do
 //nothing for the model, in the order the warnings are logged. A model that
@@ -12,6 +12,8 @@ const { resolveModel, lackedOptions, recordsAbsent } = require('./accessories.mo
 const DEAD_OPTIONS = {
   sleepSpeed: (model) => `The sleep speed option does nothing for the ${model}, which brings its own speed table.`,
   allergicFunc: (model) => `The allergic mode option does nothing for the ${model}, which has no plain allergen mode.`,
+  airQuality: (model) =>
+    `The air quality option does nothing for the ${model}, which reports no air quality this plugin can read.`,
   humidifier: (model) =>
     `The humidifier option does nothing for the ${model}, which has no humidifier on/off this plugin can drive.`,
   light: (model) => `The light option does nothing for the ${model}, which has no light this plugin can switch.`,
@@ -36,6 +38,7 @@ const DEAD_OPTIONS = {
 //out when the model lacks them. The humidifier is left out by the service
 //wiring already, and the speed and allergen options build none
 const LEFT_OUT = {
+  airQuality: 'air quality sensor',
   light: 'light',
   temperature: 'temperature sensor',
   humidity: 'humidity sensor',
@@ -64,6 +67,15 @@ const LEFT_OUT = {
  */
 const leaveOutLacked = (device, key) => {
   const lacks = lackedOptions(key);
+
+  //the options the config left unset follow the model, and are settled again
+  //whenever the model is, so the list of them is kept on the device
+  if (!device.defaulted) {
+    device.defaulted = defaultedOptions.filter((option) => typeof device[option] !== 'boolean');
+  }
+  for (const option of device.defaulted) {
+    device[option] = onByDefault(option, key);
+  }
 
   for (const [option, reason] of Object.entries(DEAD_OPTIONS)) {
     if (device[option] && lacks.includes(option)) {

@@ -178,10 +178,10 @@ Each entry in the `devices` array is one purifier. Three fields are required:
 <summary>Optional device options</summary>
 
 The Homebridge UI offers an option only where it can do something for the model
-you entered, so the AC0850, for example, shows only the `hepaFilter` toggle
-among the optional accessories and extras. An option you already switched on
-stays on show, so you can switch it off. A model without a mapping of its own
-keeps every option.
+you entered, so the AC0850, for example, shows only `airQuality` and
+`hepaFilter` among the optional accessories and extras. An option you already
+switched on stays on show, so you can switch it off. A model without a mapping
+of its own keeps every option.
 
 | Option                  | Description                                                                                                                                                                            | Default     |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
@@ -190,16 +190,17 @@ keeps every option.
 | `refreshInterval`       | Shortest wait after a reading before asking for another. `0` disables the refresh entirely. See [The state in the Home app is out of date](#the-state-in-the-home-app-is-out-of-date). | `60`        |
 | `manufacturer`          | Shown in the Home app. Cosmetic only.                                                                                                                                                  | `"Philips"` |
 | `serialNumber`          | Shown in the Home app. Cosmetic only. Left unset, the device's own ID replaces the default once the device reports it.[^accessory-info]                                                | `"000000"`  |
+| `sleepSpeed`            | Adds a 'sleep' step below the lowest fan speed.[^sleep-speed]                                                                                                                          | `false`     |
+| `allergicFunc`          | Makes Auto in the Home app start the allergen mode instead of the general Auto mode.[^allergic]                                                                                        | `false`     |
+| `preFilter`             | Expose pre-filter status to HomeKit.[^model-option][^filter-default]                                                                                                                   | model       |
+| `carbonFilter`          | Expose active carbon filter status to HomeKit.[^model-option][^filter-default]                                                                                                         | model       |
+| `hepaFilter`            | Expose HEPA/NanoProtect filter status to HomeKit.[^model-option][^filter-default]                                                                                                      | model       |
+| `filterChangeThreshold` | Remaining filter life, in percent, at or below which the Home app asks for a filter change. `0` asks only once a filter is used up.                                                    | `10`        |
+| `airQuality`            | Show the air quality and PM2.5 reading as a sensor in HomeKit. Set `false` if another sensor already covers the room.[^model-option]                                                   | `true`      |
 | `humidifier`            | Expose a separate humidifier accessory to HomeKit.                                                                                                                                     | `false`     |
 | `light`                 | Expose device lights as lightbulbs to HomeKit.[^model-option]                                                                                                                          | `false`     |
 | `temperature`           | Expose device temperature as a temperature sensor to HomeKit.[^model-option]                                                                                                           | `false`     |
 | `humidity`              | Expose device humidity as a humidity sensor to HomeKit.[^model-option]                                                                                                                 | `false`     |
-| `sleepSpeed`            | Adds a 'sleep' step below the lowest fan speed.[^sleep-speed]                                                                                                                          | `false`     |
-| `allergicFunc`          | Makes Auto in the Home app start the allergen mode instead of the general Auto mode.[^allergic]                                                                                        | `false`     |
-| `preFilter`             | Expose pre-filter status to HomeKit.[^model-option]                                                                                                                                    | `false`     |
-| `carbonFilter`          | Expose active carbon filter status to HomeKit.[^model-option]                                                                                                                          | `false`     |
-| `hepaFilter`            | Expose HEPA/NanoProtect filter status to HomeKit.[^model-option]                                                                                                                       | `false`     |
-| `filterChangeThreshold` | Remaining filter life, in percent, at or below which the Home app asks for a filter change. `0` asks only once a filter is used up.                                                    | `10`        |
 
 </details>
 
@@ -796,13 +797,6 @@ endorsement by them.
     reported are kept across restarts, so they still show after
     one while the device is offline.
 
-[^model-option]: Some models have no register for this. For those the plugin
-    leaves the tile out of HomeKit and says so in the log at
-    startup, and an accessory that already has the tile loses it,
-    along with any automation or scene that used it.
-    [Other controls](https://github.com/atdr/homebridge-philipsair-platform/blob/main/docs/controls.md#other-controls)
-    names the models.
-
 [^sleep-speed]: Ignored for models that have their own speed mapping. Those use
     the right speeds automatically, and the plugin warns when the
     option cannot do anything.
@@ -812,3 +806,19 @@ endorsement by them.
     [Fan speed and Auto](https://github.com/atdr/homebridge-philipsair-platform/blob/main/docs/controls.md#fan-speed-and-auto)
     does not mention `allergicFunc`, and the plugin warns when the
     option cannot do anything. Manual never starts the allergen mode.
+
+[^model-option]: Some models have no register for this. For those the plugin
+    leaves the tile out of HomeKit and says so in the log at
+    startup, and an accessory that already has the tile loses it,
+    along with any automation or scene that used it.
+    [Other controls](https://github.com/atdr/homebridge-philipsair-platform/blob/main/docs/controls.md#other-controls)
+    names the models.
+
+[^filter-default]: Left unset, a filter is on where the model's mapping reads
+    that filter's life, and off on every other model, including
+    one without a mapping. The Home app shows filter life and the
+    change prompt inside the purifier tile, not as a tile of its
+    own. The Homebridge UI offers each filter as Automatic, On or
+    Off: Automatic leaves it unset. Set `true` or `false` to
+    choose for yourself; `"auto"` or `null` mean the same as
+    unset, and any other value is logged and treated as unset.
