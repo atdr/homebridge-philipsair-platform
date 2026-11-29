@@ -52,6 +52,24 @@ describe('accessories.config', () => {
     assert.equal(device.carbonFilter, undefined);
   });
 
+  //Config runs for every device with no catch around it, so a value that cannot
+  //even be turned into text must still only warn, or one bad device would stop
+  //every device being set up
+  it('warns about a hand-written value of any shape instead of throwing', () => {
+    const logger = require('../src/utils/logger');
+    const warnings = [];
+    const noop = () => {};
+    logger.configure({ info: noop, warn: (message) => warnings.push(message), error: noop }, {});
+
+    for (const value of [{ toString: null }, Object.create(null), Symbol('x'), 'yes', 1]) {
+      warnings.length = 0;
+      const device = Config({ name: 'Purifier', host: '10.0.0.2', hepaFilter: value });
+      assert.equal(device.hepaFilter, undefined, `${typeof value} follows the model`);
+      assert.equal(warnings.length, 1, `${typeof value} warns once`);
+      assert.match(warnings[0], /hepaFilter/);
+    }
+  });
+
   //the shaped value cannot say whether it was typed or defaulted, and the
   //device's own model and serial number may fill in only the defaulted ones
   it('records whether the model and serial number were set or defaulted', () => {

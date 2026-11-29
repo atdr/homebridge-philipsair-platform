@@ -17,9 +17,20 @@ const chosen = (option, value) => {
     return value;
   }
   if (value !== undefined && value !== null && value !== 'auto') {
-    logger.warn(`Invalid ${option} '${value}' configured, following the model instead.`);
+    logger.warn(`Invalid ${option} ${shown(value)} configured, following the model instead.`);
   }
   return undefined;
+};
+
+//a hand-written value as text for a warning. Template coercion throws on some
+//shapes ({ "toString": null }, a symbol), and Config runs for every device with
+//no catch around it, so one bad value must not stop the rest being set up
+const shown = (value) => {
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return typeof value;
+  }
 };
 
 const Config = (deviceConfig) => {

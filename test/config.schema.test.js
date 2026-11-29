@@ -584,7 +584,7 @@ describe('config.schema hides device options a model cannot use', () => {
               typeof value === 'boolean' ? value && !lackedOptions(model).includes(filter) : onByDefault(filter, model);
             assert.equal(settled[filter], expected, where);
 
-            const strays = warnings.filter((message) => message.includes(`'${value}'`));
+            const strays = warnings.filter((message) => message.includes(`Invalid ${filter} `));
             assert.equal(strays.length, value === 'yes' ? 1 : 0, `${where} warnings: ${warnings.join(' | ')}`);
           }
         }
