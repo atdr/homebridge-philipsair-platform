@@ -146,16 +146,19 @@
             "preFilter": {
               "title": "Pre Filter",
               "type": "boolean",
+              "default": null,
               "description": "Expose pre-filter status to HomeKit. Automatic turns it on where the model reports its pre-filter life, and off elsewhere."
             },
             "carbonFilter": {
               "title": "Active Carbon Filter",
               "type": "boolean",
+              "default": null,
               "description": "Expose active carbon filter status to HomeKit. Automatic turns it on where the model reports its carbon filter life, and off elsewhere."
             },
             "hepaFilter": {
               "title": "HEPA Filter",
               "type": "boolean",
+              "default": null,
               "description": "Expose HEPA/NanoProtect filter status to HomeKit. Automatic turns it on where the model reports its HEPA filter life, and off elsewhere."
             },
             "filterChangeThreshold": {
@@ -349,7 +352,7 @@
                     }
                   ],
                   "condition": {
-                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.preFilter) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\"].indexOf(key) === -1; } catch (e) { return true; }"
+                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.preFilter === true) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\"].indexOf(key) === -1; } catch (e) { return true; }"
                   }
                 },
                 {
@@ -370,7 +373,7 @@
                     }
                   ],
                   "condition": {
-                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.carbonFilter) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\",\"AC0651\",\"AC0950\",\"AC0951\",\"AC2210\",\"AC2220\",\"AC2221\",\"AC3210\",\"AC3220\",\"AC3221\",\"AC3420\",\"AC3421\",\"AC3737\",\"AC4220\",\"AC4221\",\"AMF765\"].indexOf(key) === -1; } catch (e) { return true; }"
+                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.carbonFilter === true) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0850\",\"AC0651\",\"AC0950\",\"AC0951\",\"AC2210\",\"AC2220\",\"AC2221\",\"AC3210\",\"AC3220\",\"AC3221\",\"AC3420\",\"AC3421\",\"AC3737\",\"AC4220\",\"AC4221\",\"AMF765\"].indexOf(key) === -1; } catch (e) { return true; }"
                   }
                 },
                 {
@@ -391,7 +394,7 @@
                     }
                   ],
                   "condition": {
-                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.hepaFilter) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [].indexOf(key) === -1; } catch (e) { return true; }"
+                    "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (device.hepaFilter === true) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [].indexOf(key) === -1; } catch (e) { return true; }"
                   }
                 },
                 {

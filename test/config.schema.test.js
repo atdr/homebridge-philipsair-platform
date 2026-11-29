@@ -19,9 +19,12 @@ const { mappedModels, deviceOptions, lackedOptions, resolveModel } = require('..
 //already switched on, or when the model field does not name a model that lacks
 //it. The model is read the way normaliseModel reads it (case, spaces and the
 //regional /suffix ignored). An error shows the option, as does an unmapped model.
+//A filter is switched on only by true: "auto", which a hand-written config may
+//hold, is truthy but follows the model, so it must not keep the filter in sight.
+const FILTER_OPTIONS = ['preFilter', 'hepaFilter', 'carbonFilter'];
 const optionCondition = (option, lacking) =>
   'try { var device = model.devices[arrayIndices[0]]; ' +
-  `if (device.${option}) { return true; } ` +
+  `if (device.${option}${FILTER_OPTIONS.includes(option) ? ' === true' : ''}) { return true; } ` +
   "var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; " +
   `return ${JSON.stringify(lacking)}.indexOf(key) === -1; ` +
   '} catch (e) { return true; }';
@@ -455,6 +458,18 @@ describe('config.schema hides device options a model cannot use', () => {
     }
   });
 
+  //Automatic, or "auto" written by hand, is not a filter switched on, so a
+  //model without that filter still hides it
+  it('hides a filter left on Automatic for a model that lacks it', () => {
+    for (const value of [null, 'auto']) {
+      for (const filter of FILTER_OPTIONS) {
+        for (const model of lackingModels(filter)) {
+          assert.equal(visible(filter, { model, [filter]: value }), false, `${filter} = ${value} on ${model}`);
+        }
+      }
+    }
+  });
+
   //the section lists only what a device may or may not have; the air quality
   //sensor and filter life are not in it, so it says where they went
   it('names the section of optional accessories and says what is always shown', () => {
@@ -465,32 +480,34 @@ describe('config.schema hides device options a model cannot use', () => {
     assert.match(section.description, /filter life/i);
   });
 
-  //The form writes a property's default into config.json when it saves, so a
-  //default there is a choice frozen for good. Only the air quality sensor has
-  //a default that is the same for every model; the filters follow the model,
-  //so they carry none, and the runtime settles them
-  it('gives a default only to an option whose default does not depend on the model', () => {
+  //Config UI X fills every field missing from a device with its schema default
+  //(setSchemaDefaults on), and saves what it then holds, so a true or false
+  //default would be a choice frozen into config.json for good. Only the air
+  //quality sensor has a default that is the same for every model. A filter's
+  //default is null: the select shows it as Automatic, and the save leaves it out
+  //(returnEmptyFields off), so the runtime settles it from the model
+  it('gives a boolean default only to an option whose default does not depend on the model', () => {
     const { defaultedOptions, onByDefault } = require('../src/accessories/accessories.models');
     const deviceProperties = schema.schema.properties.devices.items.properties;
 
     for (const option of defaultedOptions) {
       const onEverywhere = [undefined, ...mappedModels].every((key) => onByDefault(option, key));
-      assert.equal(deviceProperties[option].default, onEverywhere ? true : undefined, `${option} default`);
+      assert.equal(deviceProperties[option].default, onEverywhere ? true : null, `${option} default`);
     }
   });
 
   //A checkbox cannot say "follow the model": unticked reads as off. So each
-  //filter is a select whose first choice is null, which the Homebridge UI
-  //(formatFormData, Config UI X 5.30.1) leaves out of config.json on save, as it
-  //does any empty boolean field. A titleMap with its own null entry also stops
-  //the UI adding a "None" choice of its own. The property stays a boolean so a
-  //config already holding true or false validates and shows as On or Off.
-  const FILTERS = ['preFilter', 'hepaFilter', 'carbonFilter'];
-
-  it('offers each filter as Automatic, On or Off', () => {
+  //filter is a select whose first choice is null, the default, which the UI
+  //leaves out of config.json on save as it does any empty field. A titleMap
+  //with its own null entry also stops the UI adding a "None" choice. The select
+  //matches its value strictly, so the default has to be that same null: an
+  //unset field (undefined) matches nothing and renders blank (2.3.0-beta.3).
+  //The property stays a plain boolean: on a string and boolean union the UI
+  //turns true into "true" when it saves, which then matches nothing either.
+  it('offers each filter as Automatic, On or Off, showing Automatic when unset', () => {
     const deviceProperties = schema.schema.properties.devices.items.properties;
 
-    for (const filter of FILTERS) {
+    for (const filter of FILTER_OPTIONS) {
       const item = findLayoutItem(schema.layout, `devices[].${filter}`);
       assert.equal(item.type, 'select', `${filter} layout type`);
       assert.deepEqual(
@@ -507,41 +524,53 @@ describe('config.schema hides device options a model cannot use', () => {
       assert.equal(deviceProperties[filter].type, 'boolean', `${filter} type`);
       assert.equal(deviceProperties[filter].enum, undefined, `${filter} enum`);
       assert.equal(deviceProperties[filter].oneOf, undefined, `${filter} oneOf`);
+
+      //what the select shows for a field the config does not have: the default
+      const shown = item.titleMap.find((choice) => choice.value === deviceProperties[filter].default);
+      assert.ok(shown, `${filter} renders blank when unset`);
+      assert.match(shown.name, /^Automatic/, `${filter} shows ${shown.name} when unset`);
     }
   });
 
-  it('settles each filter choice the way the runtime does, for every model', () => {
+  //every value a filter can hold in config.json: unset (what Automatic saves),
+  //the two the select saves, and "auto", null and a stray string written by hand
+  it('settles each filter value the way the form means it, for every model', () => {
     const Setup = require('../src/accessories/accessories.setup');
     const { uuid } = require('@homebridge/hap-nodejs');
     const { onByDefault } = require('../src/accessories/accessories.models');
     const logger = require('../src/utils/logger');
     const noop = () => {};
-    logger.configure({ info: noop, warn: noop, error: noop }, {});
+    const warnings = [];
+    logger.configure({ info: noop, warn: (message) => warnings.push(message), error: noop }, {});
 
-    //what the UI saves for a choice: nothing for null, the boolean otherwise
-    const saved = (filter, value) => (value === null ? {} : { [filter]: value });
+    try {
+      for (const filter of FILTER_OPTIONS) {
+        for (const model of [undefined, ...mappedModels]) {
+          for (const value of [undefined, null, 'auto', true, false, 'yes']) {
+            const deviceMap = new Map();
+            const device = {
+              active: true,
+              name: 'Hall',
+              host: '10.0.9.1',
+              ...(model && { model }),
+              ...(value !== undefined && { [filter]: value }),
+            };
+            warnings.length = 0;
+            Setup(deviceMap, [device], uuid.generate);
 
-    for (const filter of FILTERS) {
-      const item = findLayoutItem(schema.layout, `devices[].${filter}`);
+            const [settled] = deviceMap.values();
+            const where = `${filter} = ${value} on ${model || 'no model'}`;
+            const expected =
+              typeof value === 'boolean' ? value && !lackedOptions(model).includes(filter) : onByDefault(filter, model);
+            assert.equal(settled[filter], expected, where);
 
-      for (const model of [undefined, ...mappedModels]) {
-        for (const { value } of item.titleMap) {
-          const deviceMap = new Map();
-          const device = {
-            active: true,
-            name: 'Hall',
-            host: '10.0.9.1',
-            ...(model && { model }),
-            ...saved(filter, value),
-          };
-          Setup(deviceMap, [device], uuid.generate);
-
-          const [settled] = deviceMap.values();
-          const expected =
-            value === null ? onByDefault(filter, model) : value && !lackedOptions(model).includes(filter);
-          assert.equal(settled[filter], expected, `${filter} = ${value} on ${model || 'no model'}`);
+            const strays = warnings.filter((message) => message.includes(`'${value}'`));
+            assert.equal(strays.length, value === 'yes' ? 1 : 0, `${where} warnings: ${warnings.join(' | ')}`);
+          }
         }
       }
+    } finally {
+      logger.configure({ info: noop, warn: noop, error: noop }, {});
     }
   });
 

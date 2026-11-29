@@ -820,4 +820,5 @@ endorsement by them.
     change prompt inside the purifier tile, not as a tile of its
     own. The Homebridge UI offers each filter as Automatic, On or
     Off: Automatic leaves it unset. Set `true` or `false` to
-    choose for yourself.
+    choose for yourself; `"auto"` or `null` mean the same as
+    unset, and any other value is logged and treated as unset.
