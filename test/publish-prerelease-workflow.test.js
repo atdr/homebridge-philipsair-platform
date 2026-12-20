@@ -45,23 +45,40 @@ describe('prerelease workflow', () => {
     assert.match(workflow, /^on:\n {2}workflow_dispatch:$/m);
   });
 
+  it('builds where no npm credential can be minted', () => {
+    //npm ci and npm pack run package scripts, so they stay out of the job that
+    //holds id-token. check-conventions (publish-build) checks the publish job.
+    assert.ok(jobs.has('build'), 'no build job');
+    assert.doesNotMatch(jobs.get('build'), /id-token/);
+    assert.match(jobs.get('build'), /npm pack/);
+    assert.match(jobs.get('publish-prerelease'), /needs: build/);
+  });
+
   it('never publishes a prerelease to the latest dist-tag', () => {
+    //The input guards run in the build job, before anything is packed, and the
+    //publish job only runs once the build has passed them.
+    const build = jobs.get('build');
     const prerelease = jobs.get('publish-prerelease');
-    assert.match(prerelease, /npm publish --tag "\$DIST_TAG"/);
+    assert.match(prerelease, /npm publish \S+ --tag "\$DIST_TAG"/);
+    assert.match(prerelease, /set -- \.\/dist\/\*\.tgz/, 'npm reads a bare dist/x.tgz as GitHub shorthand');
     assert.doesNotMatch(prerelease, /npm publish\s*$/m, 'an untagged npm publish would move the latest dist-tag');
-    assert.match(prerelease, /if \[ "\$DIST_TAG" = latest \]/, 'no guard against dispatching dist_tag: latest');
-    assert.match(prerelease, /\*-\*\) ;;/, 'no guard against dispatching a stable version');
+    assert.match(build, /if \[ "\$DIST_TAG" = latest \]/, 'no guard against dispatching dist_tag: latest');
+    assert.match(build, /\*-\*\) ;;/, 'no guard against dispatching a stable version');
   });
 
   it('keeps the prerelease version bump off the repository', () => {
     //release-please owns package.json's version and CHANGELOG.md. A committed
     //bump here would collide with its open release PR.
-    assert.match(jobs.get('publish-prerelease'), /npm version "\$VERSION" --no-git-tag-version/);
+    assert.match(jobs.get('build'), /npm version "\$VERSION" --no-git-tag-version/);
   });
 
   it('passes dispatch inputs through the environment, not shell interpolation', () => {
     //Every job on the dispatch path, so a later one cannot reintroduce the hole.
-    const inputs = { 'publish-prerelease': ['version', 'dist_tag'], 'tag-prerelease': ['version'] };
+    const inputs = {
+      build: ['version', 'dist_tag'],
+      'publish-prerelease': ['version', 'dist_tag'],
+      'tag-prerelease': ['version'],
+    };
     for (const [name, names] of Object.entries(inputs)) {
       const job = jobs.get(name);
       for (const input of names) {
@@ -111,10 +128,10 @@ describe('prerelease workflow', () => {
 
   it('grants write access only to the job that creates the tag', () => {
     assert.match(jobs.get('tag-prerelease'), /contents: write/, 'the tag job cannot push a ref');
-    assert.match(
+    assert.doesNotMatch(
       jobs.get('publish-prerelease'),
-      /contents: read/,
-      'publish-prerelease should not hold a writable token while publishing'
+      /contents:/,
+      'publish-prerelease should hold nothing but id-token while publishing'
     );
   });
 });

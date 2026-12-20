@@ -45,11 +45,23 @@ describe('release workflow', () => {
     //publishes are permanent, so the release path must not assume 'latest'.
     const publish = jobs.get('publish');
     assert.match(publish, /case "\$version" in/, 'the release publish does not branch on the version');
-    assert.match(publish, /npm publish --tag "\$tag"/, 'a prerelease from the release path would move latest');
+    assert.match(publish, /npm publish \S+ --tag "\$tag"/, 'a prerelease from the release path would move latest');
+    assert.match(publish, /set -- \.\/dist\/\*\.tgz/, 'npm reads a bare dist/x.tgz as GitHub shorthand');
   });
 
-  it('keeps the publish job token read-only', () => {
-    assert.match(jobs.get('publish'), /contents: read/, 'publish should not hold a writable token while publishing');
+  it('gives the publish job no contents token', () => {
+    //It has no checkout: the tarball arrives as the build job's artifact.
+    assert.doesNotMatch(jobs.get('publish'), /contents:/, 'publish should hold nothing but id-token while publishing');
+  });
+
+  it('builds where no npm credential can be minted', () => {
+    //npm ci and npm pack run package scripts, so they stay out of the job that
+    //holds id-token. check-conventions (publish-build) checks the publish job.
+    assert.ok(jobs.has('build'), 'no build job');
+    assert.doesNotMatch(jobs.get('build'), /id-token/);
+    assert.match(jobs.get('build'), /npm pack/);
+    assert.match(jobs.get('build'), /needs\.release-please\.outputs\.release_created/);
+    assert.match(jobs.get('publish'), /needs: build/);
   });
 });
 
