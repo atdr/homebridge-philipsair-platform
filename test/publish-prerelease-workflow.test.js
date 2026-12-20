@@ -60,6 +60,7 @@ describe('prerelease workflow', () => {
     const build = jobs.get('build');
     const prerelease = jobs.get('publish-prerelease');
     assert.match(prerelease, /npm publish \S+ --tag "\$DIST_TAG"/);
+    assert.match(prerelease, /set -- \.\/dist\/\*\.tgz/, 'npm reads a bare dist/x.tgz as GitHub shorthand');
     assert.doesNotMatch(prerelease, /npm publish\s*$/m, 'an untagged npm publish would move the latest dist-tag');
     assert.match(build, /if \[ "\$DIST_TAG" = latest \]/, 'no guard against dispatching dist_tag: latest');
     assert.match(build, /\*-\*\) ;;/, 'no guard against dispatching a stable version');

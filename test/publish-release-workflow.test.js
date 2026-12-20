@@ -46,6 +46,7 @@ describe('release workflow', () => {
     const publish = jobs.get('publish');
     assert.match(publish, /case "\$version" in/, 'the release publish does not branch on the version');
     assert.match(publish, /npm publish \S+ --tag "\$tag"/, 'a prerelease from the release path would move latest');
+    assert.match(publish, /set -- \.\/dist\/\*\.tgz/, 'npm reads a bare dist/x.tgz as GitHub shorthand');
   });
 
   it('gives the publish job no contents token', () => {
