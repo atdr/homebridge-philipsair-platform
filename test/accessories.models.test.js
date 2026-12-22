@@ -441,6 +441,16 @@ describe('register dialects', () => {
     }
   });
 
+  //a scaled register is mapped only where a dump shows it, while siblings may
+  //well report it too, so it must not tip the fingerprint toward those models
+  it('fingerprints a status the same with and without the temperature register', () => {
+    for (const extra of [{}, { D03135: 0 }, { D03128: 50 }]) {
+      const status = { D03102: 1, D03103: 0, D0520D: 100, D0540E: 100, ...extra };
+
+      assert.deepEqual(modelConfig.identifyModel({ ...status, D03224: 215 }), modelConfig.identifyModel(status));
+    }
+  });
+
   it('reads the dashed model field too', () => {
     assert.deepEqual(modelConfig.identifyModel({ 'D01-05': 'AC0850/11', 'D03-02': 'ON' }), {
       key: 'AC0850',
@@ -712,12 +722,37 @@ describe('keys a model can never report', () => {
     });
   });
 
-  //DASHLESS_KEYS leaves temperature out, since D03224 reports tenths of a degree
-  it('never reads a temperature or a carbon filter on the dash-less models', () => {
-    for (const model of ['AC0651', 'AC0950', 'AC2210', 'AC3420', 'AC3737', 'AC4221', 'AMF765']) {
+  //D03224 is mapped model by model, only where a status dump shows it
+  it('never reads a temperature or a carbon filter on a dash-less model no dump shows it for', () => {
+    for (const model of ['AC0651', 'AC0950', 'AC2210', 'AC3220', 'AC3420', 'AC4220', 'AMF765']) {
       assert.equal(modelConfig.neverReports(model, 'temp'), true, model);
       assert.equal(modelConfig.neverReports(model, 'fltsts2'), true, model);
       assert.equal(modelConfig.neverReports(model, 'fltsts1'), false, model);
+    }
+  });
+
+  it('reads the temperature in tenths on the three models a dump shows D03224 for', () => {
+    for (const model of ['AC3421', 'AC3737', 'AC4221']) {
+      const config = modelConfig({ model });
+
+      assert.equal(config.keyMaps.temp, 'D03224', model);
+      assert.deepEqual(config.divisors, { temp: 10 }, model);
+      assert.equal(modelConfig.neverReports(model, 'temp'), false, model);
+      assert.ok(!modelConfig.lackedOptions(model).includes('temperature'), model);
+    }
+  });
+
+  it('maps and scales no temperature on any other model', () => {
+    for (const model of [undefined, ...modelConfig.mappedModels]) {
+      if (['AC3421', 'AC3737', 'AC4221'].includes(model)) {
+        continue;
+      }
+      for (const dialect of [undefined, ...modelConfig({ model }).dialects]) {
+        const config = modelConfig({ model, dialect });
+
+        assert.equal(config.keyMaps.temp, undefined, `${model} ${dialect}`);
+        assert.deepEqual(config.divisors, {}, `${model} ${dialect}`);
+      }
     }
   });
 

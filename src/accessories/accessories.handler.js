@@ -381,6 +381,7 @@ class Handler {
       speeds,
       keyMaps,
       valueMaps,
+      divisors,
       modeMaps,
       alsoAuto,
       fanLevel,
@@ -407,6 +408,7 @@ class Handler {
     this.fanLevel = fanLevel;
     this.keyMaps = keyMaps;
     this.valueMaps = valueMaps;
+    this.divisors = divisors;
     this.modeMaps = modeMaps;
     //automatic states that read as Auto but are never written (see the
     //accessories.models.js header)
@@ -1302,6 +1304,12 @@ class Handler {
     Object.entries(this.keyMaps).forEach(([key, mappedKey]) => {
       this.obj[key] = this.valueMaps[key] ? this.valueMaps[key][this.obj[mappedKey]] : this.obj[mappedKey];
       delete this.obj[mappedKey];
+    });
+
+    Object.entries(this.divisors).forEach(([key, divisor]) => {
+      const reading = this.obj[key];
+      //no reading stays absent: null or '' would divide into a false 0
+      this.obj[key] = typeof reading === 'number' ? reading / divisor : undefined;
     });
 
     logger.debug(this.obj, this.accessory.displayName);

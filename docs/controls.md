@@ -146,9 +146,10 @@ unless one is already on.
     them it is the lamp (`D03135`), because the display backlight register only
     reports there. The AC0950, AC0951 and AC3737 have no light the plugin can
     switch, so they get no light tile.
-  - There is no **temperature** sensor: these models report tenths of a degree,
-    which the plugin does not convert yet
-    ([#186](https://github.com/atdr/homebridge-philipsair-platform/issues/186)).
+  - The **temperature** sensor is offered on the AC3421, AC3737 and AC4221 only.
+    These are the models with a status dump showing the temperature register
+    (`D03224`, tenths of a degree). The others get no temperature tile until a
+    dump from that model shows it.
   - There is no **carbon filter** tile: none of these models has a carbon filter
     register the plugin maps.
   - The **humidifier** option does nothing on the AC3420, AC3421 and AC3737, and

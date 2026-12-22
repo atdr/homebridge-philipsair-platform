@@ -6,9 +6,8 @@ const { resolveModel, lackedOptions, recordsAbsent, defaultedOptions, onByDefaul
 
 //what the warning says about an option the capability table says can do
 //nothing for the model, in the order the warnings are logged. A model that
-//records a sensor as absent has none; otherwise it is a dash-less model whose
-//registers the plugin does not read, which is why the temperature reason can
-//name them
+//records a sensor as absent has none; otherwise the plugin reads no register
+//for it
 const DEAD_OPTIONS = {
   sleepSpeed: (model) => `The sleep speed option does nothing for the ${model}, which brings its own speed table.`,
   allergicFunc: (model) => `The allergic mode option does nothing for the ${model}, which has no plain allergen mode.`,
@@ -20,8 +19,7 @@ const DEAD_OPTIONS = {
   temperature: (model) =>
     recordsAbsent(model, 'temp')
       ? `The temperature option does nothing for the ${model}, which has no temperature sensor.`
-      : `The temperature option does nothing for the ${model}, ` +
-        `whose dash-less registers carry no temperature this plugin can read yet (issue #186).`,
+      : `The temperature option does nothing for the ${model}, which reports no temperature this plugin can read.`,
   humidity: (model) =>
     recordsAbsent(model, 'rh')
       ? `The humidity option does nothing for the ${model}, which has no humidity sensor.`

@@ -259,6 +259,37 @@ describe('processUpdate', () => {
     assert.deepEqual(updated(handler.humidityService, 'CurrentRelativeHumidity'), [['CurrentRelativeHumidity', 45]]);
   });
 
+  //D03224 reports tenths of a degree on these models
+  it('scales the temperature register into degrees', async () => {
+    for (const model of ['AC3421', 'AC3737', 'AC4221']) {
+      const handler = makeHandler({ model });
+      handler.purifierService = makeService();
+      handler.temperatureService = makeService();
+
+      await handler.processUpdate(JSON.stringify({ D03102: 1, D0310C: 0, D03224: 207 }));
+
+      assert.equal(handler.obj.temp, 20.7, model);
+      assert.deepEqual(updated(handler.temperatureService, 'CurrentTemperature'), [['CurrentTemperature', 20.7]]);
+    }
+  });
+
+  //the same as a model whose status carries no temp: nothing to scale stays
+  //absent, and hapNumber pushes its usual 0 rather than NaN
+  it('treats a missing or unusable temperature register as no temperature', async () => {
+    for (const register of [{}, { D03224: null }, { D03224: '' }, { D03224: 'n/a' }]) {
+      const handler = makeHandler({ model: 'AC3421' });
+      handler.purifierService = makeService();
+      handler.temperatureService = makeService();
+
+      await handler.processUpdate(JSON.stringify({ D03102: 1, D0310C: 0, ...register }));
+
+      const label = JSON.stringify(register);
+      assert.equal(handler.obj.temp, undefined, label);
+      assert.equal(handler.obj.pwr, 1, label);
+      assert.deepEqual(updated(handler.temperatureService, 'CurrentTemperature'), [['CurrentTemperature', 0]]);
+    }
+  });
+
   it('reports the light on and its brightness while powered on', async () => {
     const handler = makeHandler({});
     handler.purifierService = makeService();
