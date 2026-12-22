@@ -537,12 +537,13 @@ validated here. They fall into the same three dialects:
   `D0310C` is mode and speed, Auto is `D0310C` 0, and the AC3737 alone pairs it
   with `D0310A`. The light maps both `aqil` and `uil` onto one register so the
   two writes agree: the lamp mode `D03135` (on/off; the `D03105` backlight is
-  read-only on an AC4220/12), or `D0312D` on the AMF765. `temp` is not mapped,
-  because `D03224` reports tenths of a degree and a value map cannot scale it,
-  and the humidifier models (AC3420/AC3421, AC3737) mark `func` unsupported,
-  since it has no dash-less counterpart: the service needs `func`, so the
-  `humidifier` option is ignored there with a startup warning, and their
-  `D03128` target register is left unmapped.
+  read-only on an AC4220/12), or `D0312D` on the AMF765. `temp` → `D03224`,
+  tenths of a degree, is mapped only on the AC3421, AC3737 and AC4221, the ones
+  with a status dump showing it (`withTemperature`), and the humidifier models
+  (AC3420/AC3421, AC3737) mark `func` unsupported, since it has no dash-less
+  counterpart: the service needs `func`, so the `humidifier` option is ignored
+  there with a startup warning, and their `D03128` target register is left
+  unmapped.
 
 **AC0651.** One more dash-less entry comes from a different source, the cloud
 plugin Micheledipaola/homebridge-philips-airplus (MIT,
@@ -576,8 +577,13 @@ the humidifier where every mapping lists `func`. The AC0850 lists `func`, `uil`,
 show no humidifier, light or separate pre-filter, and it has one NanoProtect
 cartridge. The dashed firmware's missing temperature and humidity rest on it
 being the same hardware, not a dashed dump. A sensor the model records as absent
-gets a "has no ... sensor" startup warning (`recordsAbsent`), where a dash-less
-register the plugin cannot read yet keeps the issue #186 wording.
+gets a "has no ... sensor" startup warning (`recordsAbsent`), where one the
+plugin only reads no register for is said to report nothing it can read.
+
+**`divisors`** scales a numeric reading down, by generic key, after `keyMaps`
+(`{ temp: 10 }` turns 207 into 20.7). It is read only, and anything but a number
+reads as absent. A key listed there does not count towards `identifyModel`'s
+register fingerprint, since it is mapped only where a dump shows it.
 
 A fifth field, **`modeMaps`**, is every model's auto/manual concept, and the
 only mechanism behind `TargetAirPurifierState`: there is no separate legacy

@@ -333,8 +333,7 @@ describe('accessories.setup', () => {
     assert.deepEqual(warn, [
       'Bedroom: The light option does nothing for the AC0950, which has no light this plugin can switch. ' +
         'The plugin leaves the light out of HomeKit.',
-      'Bedroom: The temperature option does nothing for the AC0950, ' +
-        'whose dash-less registers carry no temperature this plugin can read yet (issue #186). ' +
+      'Bedroom: The temperature option does nothing for the AC0950, which reports no temperature this plugin can read. ' +
         'The plugin leaves the temperature sensor out of HomeKit.',
       'Bedroom: The carbon filter option does nothing for the AC0950, ' +
         'which reports no carbon filter status this plugin can read. ' +
@@ -342,6 +341,25 @@ describe('accessories.setup', () => {
       'Study: The humidity option does nothing for the AC0651, which reports no humidity this plugin can read. ' +
         'The plugin leaves the humidity sensor out of HomeKit.',
     ]);
+  });
+
+  it('keeps the temperature option on the dash-less models whose temperature it reads', async () => {
+    const { warn, restore } = capture();
+
+    await Setup(
+      deviceMap,
+      ['AC3421', 'AC3737', 'AC4221'].map((model, index) => ({
+        active: true,
+        name: model,
+        model,
+        host: `10.0.1.3${index}`,
+        temperature: true,
+      })),
+      uuid.generate
+    );
+    restore();
+
+    assert.deepEqual(warn, []);
   });
 
   it('claims nothing about the options where the model data cannot prove them dead', async () => {
@@ -401,7 +419,7 @@ describe('accessories.setup', () => {
         {
           active: true,
           name: 'Bedroom',
-          model: 'AC3737',
+          model: 'AC3420',
           host: '10.0.1.16',
           sleepSpeed: true,
           allergicFunc: true,
@@ -414,11 +432,10 @@ describe('accessories.setup', () => {
     restore();
 
     assert.deepEqual(warn, [
-      'Bedroom: The sleep speed option does nothing for the AC3737, which brings its own speed table.',
-      'Bedroom: The allergic mode option does nothing for the AC3737, which has no plain allergen mode.',
-      'Bedroom: The humidifier option does nothing for the AC3737, which has no humidifier on/off this plugin can drive.',
-      'Bedroom: The temperature option does nothing for the AC3737, ' +
-        'whose dash-less registers carry no temperature this plugin can read yet (issue #186). ' +
+      'Bedroom: The sleep speed option does nothing for the AC3420, which brings its own speed table.',
+      'Bedroom: The allergic mode option does nothing for the AC3420, which has no plain allergen mode.',
+      'Bedroom: The humidifier option does nothing for the AC3420, which has no humidifier on/off this plugin can drive.',
+      'Bedroom: The temperature option does nothing for the AC3420, which reports no temperature this plugin can read. ' +
         'The plugin leaves the temperature sensor out of HomeKit.',
     ]);
   });

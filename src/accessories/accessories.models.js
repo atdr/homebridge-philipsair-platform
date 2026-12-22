@@ -6,7 +6,9 @@
 //Per-model command mappings. 'speeds' entries are matched in order against the
 //device state to derive the HomeKit rotation speed; 'keyMaps' translate the
 //generic keys to model-specific registers; 'valueMaps' translate values in
-//both directions; 'extraSetFlags' are extra CLI flags for set commands;
+//both directions; 'divisors' scales a numeric reading down, by generic key
+//(read only; anything but a number reads as absent);
+//'extraSetFlags' are extra CLI flags for set commands;
 //'unsupported' lists generic keys the model has no register for at all, so
 //they are never written and never appear in its status;
 //'modeMaps' is the model's auto/manual concept, the one mechanism behind
@@ -332,8 +334,8 @@ const AC4558_ALSO_AUTO = [
 ];
 const AG_MODES = { auto: { mode: 'AG' } };
 
-//The dash-less dialect's registers (const.py NEW2_*). Temperature is left out:
-//D03224 reports tenths of a degree, and a value map cannot scale a reading
+//The dash-less dialect's registers (const.py NEW2_*). Temperature is not
+//shared: see withTemperature
 const DASHLESS_KEYS = {
   pwr: 'D03102',
   cl: 'D03103',
@@ -359,6 +361,17 @@ const dashless = (entry) => ({
   keyMaps: { ...DASHLESS_KEYS, ...entry.keyMaps },
   valueMaps: { ...DASHLESS_VALUES, ...entry.valueMaps },
   extraSetFlags: ['-I'],
+});
+
+//D03224 is the temperature in tenths of a degree (const.py NEW2_TEMPERATURE, see
+//THIRD_PARTY_NOTICES.md). Only for a model with a status dump showing it, never
+//because a sibling reports it: AC3421/13 (kongo09/philips-airpurifier-coap#315),
+//AC3737/10 (iobroker-community-adapters/ioBroker.philips-air#407) and AC4221/11
+//(seydx/homebridge-philipsair-platform#178)
+const withTemperature = (entry) => ({
+  ...entry,
+  keyMaps: { ...entry.keyMaps, temp: 'D03224' },
+  divisors: { temp: 10 },
 });
 
 //The light on these is the lamp mode register D03135 (0 off, 1 on, 2 dim), not
@@ -590,27 +603,31 @@ Object.assign(models, {
     ...LAMP_LIGHT,
     ...DASHLESS_HUMIDIFIER,
   }),
-  AC3421: dashless({
-    speeds: AC0950_SPEEDS,
-    modeMaps: DASHLESS_AUTO,
-    ...LAMP_LIGHT,
-    ...DASHLESS_HUMIDIFIER,
-  }),
+  AC3421: dashless(
+    withTemperature({
+      speeds: AC0950_SPEEDS,
+      modeMaps: DASHLESS_AUTO,
+      ...LAMP_LIGHT,
+      ...DASHLESS_HUMIDIFIER,
+    })
+  ),
   //a humidifier whose steps are D0310A/D0310C pairs, turbo on D0310A 3. Its
   //only light register is D03105, read-only on this dialect (see LAMP_LIGHT),
   //so it has no light here
-  AC3737: dashless({
-    speeds: [
-      { D0310A: 2, D0310C: 17 },
-      { D0310A: 2, D0310C: 1 },
-      { D0310A: 2, D0310C: 2 },
-      { D0310A: 3, D0310C: 18 },
-    ],
-    modeMaps: {
-      auto: { D0310A: 2, D0310C: 0 },
-    },
-    ...DASHLESS_HUMIDIFIER,
-  }),
+  AC3737: dashless(
+    withTemperature({
+      speeds: [
+        { D0310A: 2, D0310C: 17 },
+        { D0310A: 2, D0310C: 1 },
+        { D0310A: 2, D0310C: 2 },
+        { D0310A: 3, D0310C: 18 },
+      ],
+      modeMaps: {
+        auto: { D0310A: 2, D0310C: 0 },
+      },
+      ...DASHLESS_HUMIDIFIER,
+    })
+  ),
   //homebridge-philips-airctrl, on an AC4220/12: D0310C 5 already runs at
   //Turbo, and Turbo (18) and medium (19) only repeat speeds 5 and 3. So the
   //ladder stops at 5 here, where ruaan-deysel/ha-philips-airpurifier adds
@@ -620,11 +637,13 @@ Object.assign(models, {
     modeMaps: DASHLESS_AUTO,
     ...LAMP_LIGHT,
   }),
-  AC4221: dashless({
-    speeds: AC32XX_SPEEDS.slice(0, -1),
-    modeMaps: DASHLESS_AUTO,
-    ...LAMP_LIGHT,
-  }),
+  AC4221: dashless(
+    withTemperature({
+      speeds: AC32XX_SPEEDS.slice(0, -1),
+      modeMaps: DASHLESS_AUTO,
+      ...LAMP_LIGHT,
+    })
+  ),
   //a purifier and fan, speeds 1 to 10 between Sleep and Turbo. Its backlight
   //D0312D takes 0/100 (both projects agree), so both light writes land there
   //and the light is on or off. Oscillation has no HomeKit surface here
@@ -721,6 +740,7 @@ const modelConfig = (deviceConfig) => {
     speeds: model.speeds || (deviceConfig.sleepSpeed ? DEFAULT_SLEEP_SPEEDS : DEFAULT_SPEEDS),
     keyMaps: model.keyMaps || {},
     valueMaps: model.valueMaps || {},
+    divisors: model.divisors || {},
     extraSetFlags: model.extraSetFlags || [],
     unsupported: model.unsupported || [],
     modeMaps,
@@ -812,7 +832,11 @@ const identifyModel = (status) => {
   let bestScore = 0;
 
   for (const [key, model] of Object.entries(models)) {
-    const score = Object.values(model.keyMaps || {}).filter((register) => keys.includes(register)).length;
+    //a scaled register is mapped only where a dump shows it, though siblings may
+    //report it too, so it is no evidence for one model over another
+    const score = Object.entries(model.keyMaps || {}).filter(
+      ([generic, register]) => !(model.divisors && generic in model.divisors) && keys.includes(register)
+    ).length;
 
     if (score > bestScore) {
       bestScore = score;
@@ -1006,9 +1030,9 @@ const DEVICE_OPTIONS = Object.freeze([
 //  (hasHumidifier).
 //- light, temperature, humidity and the filters: every mapping it has either
 //  lists the key the option reads as unsupported, or is dash-less and does not
-//  map it (neverReports). On the dash-less models other than the AC0850 the
-//  temperature is one the plugin cannot read yet (issue #186), not one the
-//  device has no sensor for.
+//  map it (neverReports). A dash-less model other than the AC0850 may lack
+//  temperature only because no status dump of it shows D03224 yet (see
+//  withTemperature), not because the device has no sensor.
 //
 //It is kept as written data rather than computed, so it can be read on its own.
 //test/accessories.models.test.js checks it against the rules above, so a
@@ -1062,10 +1086,10 @@ const CAPABILITIES = {
   AC3220: { lacks: ['sleepSpeed', 'allergicFunc', 'temperature', 'carbonFilter'] },
   AC3221: { lacks: ['sleepSpeed', 'allergicFunc', 'temperature', 'carbonFilter'] },
   AC3420: { lacks: ['sleepSpeed', 'allergicFunc', 'humidifier', 'temperature', 'carbonFilter'] },
-  AC3421: { lacks: ['sleepSpeed', 'allergicFunc', 'humidifier', 'temperature', 'carbonFilter'] },
-  AC3737: { lacks: ['sleepSpeed', 'allergicFunc', 'humidifier', 'light', 'temperature', 'carbonFilter'] },
+  AC3421: { lacks: ['sleepSpeed', 'allergicFunc', 'humidifier', 'carbonFilter'] },
+  AC3737: { lacks: ['sleepSpeed', 'allergicFunc', 'humidifier', 'light', 'carbonFilter'] },
   AC4220: { lacks: ['sleepSpeed', 'allergicFunc', 'temperature', 'carbonFilter'] },
-  AC4221: { lacks: ['sleepSpeed', 'allergicFunc', 'temperature', 'carbonFilter'] },
+  AC4221: { lacks: ['sleepSpeed', 'allergicFunc', 'carbonFilter'] },
   AMF765: { lacks: ['sleepSpeed', 'allergicFunc', 'temperature', 'carbonFilter'] },
 };
 
