@@ -22,6 +22,15 @@ Sleep and Turbo were moved onto the fan speed ladder, and some register choices
 were replaced with the hardware corrections from homebridge-philips-airctrl
 (below). The comments in `accessories.models.js` describe each change.
 
+The temperature register `D03224` also comes from `const.py`. It is mapped only
+on models whose owners posted a status showing it: the AC3421
+([kongo09/philips-airpurifier-coap#315](https://github.com/kongo09/philips-airpurifier-coap/issues/315)),
+the AC3737
+([iobroker-community-adapters/ioBroker.philips-air#407](https://github.com/iobroker-community-adapters/ioBroker.philips-air/issues/407))
+and the AC4221
+([seydx/homebridge-philipsair-platform#178](https://github.com/seydx/homebridge-philipsair-platform/issues/178)).
+Only the reported values were used, not code from those projects.
+
 ## ruaan-deysel/homebridge-philips-airctrl
 
 The hardware corrections applied to that data (the AC4220 speed ladder, and the

@@ -363,10 +363,10 @@ const dashless = (entry) => ({
   extraSetFlags: ['-I'],
 });
 
-//D03224 is the temperature in tenths of a degree. Only for a model with a status
-//dump showing it, never because a sibling reports it: AC3421/13
-//(kongo09/philips-airpurifier-coap#315), AC3737/10
-//(iobroker-community-adapters/ioBroker.philips-air#407) and AC4221/11
+//D03224 is the temperature in tenths of a degree (const.py NEW2_TEMPERATURE, see
+//THIRD_PARTY_NOTICES.md). Only for a model with a status dump showing it, never
+//because a sibling reports it: AC3421/13 (kongo09/philips-airpurifier-coap#315),
+//AC3737/10 (iobroker-community-adapters/ioBroker.philips-air#407) and AC4221/11
 //(seydx/homebridge-philipsair-platform#178)
 const withTemperature = (entry) => ({
   ...entry,
