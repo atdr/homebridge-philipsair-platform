@@ -177,9 +177,9 @@ obstacle, but adding it to the publish gates is a separate decision.
 
 GitHub labels a check `<workflow name> / <job name>` and never shows the
 filename, so every workflow's top-level `name:` is the filename stem (`ci`,
-`checks`, `pull-request`, `claude`, `publish-release`, `publish-prerelease`,
-`stale`) and the job carries the description instead. This makes every check
-readable back to its source file without guessing.
+`checks`, `pull-request`, `claude`, `publish-release`, `publish-prerelease`) and
+the job carries the description instead. This makes every check readable back to
+its source file without guessing.
 
 Every job also sets `timeout-minutes`: GitHub's default is six hours, and the
 failure that matters is a stall (`npm ci`/`npm publish` hanging on a network
