@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.4.0](https://github.com/atdr/homebridge-philipsair-platform/compare/v2.3.0...v2.4.0) (2026-12-22)
+
+
+### Features
+
+* **models:** add the temperature sensor on the AC3421, AC3737 and AC4221 ([#237](https://github.com/atdr/homebridge-philipsair-platform/issues/237)) ([760213f](https://github.com/atdr/homebridge-philipsair-platform/commit/760213f00204fe323a8e66b9a84c06ebc2b855cf))
+
+
+### Bug Fixes
+
+* restore the original author's copyright notice in LICENSE ([#238](https://github.com/atdr/homebridge-philipsair-platform/issues/238)) ([285d75a](https://github.com/atdr/homebridge-philipsair-platform/commit/285d75a220258611bc5776a31a09ba124a988fd1))
+
 ## [2.3.0](https://github.com/atdr/homebridge-philipsair-platform/compare/v2.2.0...v2.3.0) (2026-11-29)
 
 
