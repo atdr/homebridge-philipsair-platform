@@ -12,7 +12,9 @@ const DEAD_OPTIONS = {
   sleepSpeed: (model) => `The sleep speed option does nothing for the ${model}, which brings its own speed table.`,
   allergicFunc: (model) => `The allergic mode option does nothing for the ${model}, which has no plain allergen mode.`,
   airQuality: (model) =>
-    `The air quality option does nothing for the ${model}, which reports no air quality this plugin can read.`,
+    recordsAbsent(model, 'iaql')
+      ? `The air quality option does nothing for the ${model}, which has no air quality sensor.`
+      : `The air quality option does nothing for the ${model}, which reports no air quality this plugin can read.`,
   humidifier: (model) =>
     `The humidifier option does nothing for the ${model}, which has no humidifier on/off this plugin can drive.`,
   light: (model) => `The light option does nothing for the ${model}, which has no light this plugin can switch.`,

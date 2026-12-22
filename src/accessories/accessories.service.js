@@ -66,17 +66,18 @@ class Accessory {
       .onSet(async (state) => await this.handler.setPurifierTargetState(state));
 
     //TargetAirPurifierState is required on this service and cannot be removed,
-    //so a model with no mode keeps it pinned to AUTO instead. The Home app then
-    //stops offering an auto/manual switch that could never take effect. Props
-    //are cached with the accessory, so a model that has a mode gets both values
-    //set back explicitly in case it was paired while pinned
+    //so a model with no Auto keeps it pinned to MANUAL instead. The Home app
+    //then stops offering an auto/manual switch that could never take effect.
+    //Props are cached with the accessory, so a model that has Auto gets both
+    //values set back explicitly in case it was paired while pinned
     const { AUTO, MANUAL } = this.api.hap.Characteristic.TargetAirPurifierState;
     const targetState = this.purifierService.getCharacteristic(this.api.hap.Characteristic.TargetAirPurifierState);
 
     if (this.handler.supportsMode()) {
       targetState.setProps({ validValues: [MANUAL, AUTO] });
     } else {
-      targetState.updateValue(AUTO).setProps({ validValues: [AUTO] });
+      //props first: a cached AUTO is what the new list rules out
+      targetState.setProps({ validValues: [MANUAL] }).updateValue(MANUAL);
     }
 
     if (this.handler.supports('cl')) {

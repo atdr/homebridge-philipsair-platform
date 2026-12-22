@@ -372,13 +372,59 @@ describe('accessories.setup', () => {
         { active: true, name: 'Study', model: 'AC0820', host: '10.0.1.17', ...everyOption },
         { active: true, name: 'Lounge', model: 'AC3829', host: '10.0.1.18', ...everyOption },
         { active: true, name: 'Office', model: 'AC1715', host: '10.0.1.20', ...everyOption },
-        { active: true, name: 'Den', model: 'AC0650', host: '10.0.1.21', ...everyOption },
       ],
       uuid.generate
     );
     restore();
 
     assert.deepEqual(warn, []);
+  });
+
+  it('warns about everything the AC0650 does not have', async () => {
+    const { warn, restore } = capture();
+
+    await Setup(
+      deviceMap,
+      [
+        {
+          active: true,
+          name: 'Den',
+          model: 'AC0650',
+          host: '10.0.1.21',
+          airQuality: true,
+          humidifier: true,
+          ...everyOption,
+        },
+      ],
+      uuid.generate
+    );
+    restore();
+
+    const nothing = (text, service) =>
+      `Den: ${text}${service ? ` The plugin leaves the ${service} out of HomeKit.` : ''}`;
+
+    assert.deepEqual(warn, [
+      nothing(
+        'The air quality option does nothing for the AC0650, which has no air quality sensor.',
+        'air quality sensor'
+      ),
+      nothing(
+        'The humidifier option does nothing for the AC0650, which has no humidifier on/off this plugin can drive.'
+      ),
+      nothing('The light option does nothing for the AC0650, which has no light this plugin can switch.', 'light'),
+      nothing(
+        'The temperature option does nothing for the AC0650, which reports no temperature this plugin can read.',
+        'temperature sensor'
+      ),
+      nothing(
+        'The humidity option does nothing for the AC0650, which reports no humidity this plugin can read.',
+        'humidity sensor'
+      ),
+      nothing(
+        'The carbon filter option does nothing for the AC0650, which reports no carbon filter status this plugin can read.',
+        'carbon filter'
+      ),
+    ]);
   });
 
   //the AC0850 records what it has no register for, so its warnings say the

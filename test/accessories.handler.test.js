@@ -329,14 +329,13 @@ describe('unsupported controls', () => {
     assert.equal(modeless.supportsMode(), false);
   });
 
-  it('reads AUTO, whatever the status says, on a model with no auto/manual concept', () => {
-    //no mapped model is modeless today, but a device with no Auto at all (a fan
-    //heater, say) would be: its selector is pinned to AUTO, so it has to read so
-    const modeless = makeHandler({ model: 'AC0850' });
-    modeless.modeMaps = undefined;
-    modeless.obj = { D0310A: 2, D0310C: 17 };
+  it('reads MANUAL, whatever the status says, on a model with no Auto', () => {
+    const ac0650 = makeHandler({ model: 'AC0650' });
 
-    assert.equal(modeless.inAutoMode(), true);
+    assert.equal(ac0650.supportsMode(), false);
+    assert.equal(ac0650.inAutoMode(), false);
+    ac0650.obj = { D0310C: 17 };
+    assert.equal(ac0650.inAutoMode(), false);
   });
 
   it('reads AUTO before the device has reported its mode, as a mode register does', () => {
@@ -363,10 +362,9 @@ describe('unsupported controls', () => {
     assert.equal(handler.pendingWrites.size, 0);
   });
 
-  it('sends no mode command to a model with no mode at all', async (t) => {
-    const { handler, sent } = recording({ model: 'AC0850' });
+  it('sends no mode command to a model with no Auto', async (t) => {
+    const { handler, sent } = recording({ model: 'AC0650' });
     t.after(() => handler.kill(true));
-    handler.modeMaps = undefined;
 
     await handler.setPurifierTargetState(1);
 
@@ -649,6 +647,29 @@ const recordingWrites = (config, context) => {
   };
   return { handler, sent, shown };
 };
+
+describe('the AC0650, which has no Auto', () => {
+  it('writes each slider step as D0310C alone and leaves the auto/manual switch be', async (t) => {
+    const { handler, sent, shown } = recordingWrites({ model: 'AC0650' });
+    t.after(() => handler.kill(true));
+
+    for (const value of [100 / 3, 200 / 3, 100]) {
+      await handler.setPurifierRotationSpeed(value);
+    }
+
+    assert.deepEqual(sent, ['-I D0310C=17', '-I D0310C=1', '-I D0310C=18']);
+    assert.equal(shown.TargetAirPurifierState, undefined);
+  });
+
+  it('shows the step the device reports, and 0% for a D0310C that is none of them', () => {
+    const handler = makeHandler({ model: 'AC0650' });
+
+    handler.obj = { pwr: 1, D0310C: 1 };
+    assert.equal(Math.round(handler.rotationSpeed()), 67);
+    handler.obj = { pwr: 1, D0310C: 0 };
+    assert.equal(handler.rotationSpeed(), 0);
+  });
+});
 
 describe('rotation speed 0', () => {
   const recording = recordingWrites;
@@ -1891,7 +1912,8 @@ describe('every mapped model round-trips its speeds and Auto', () => {
         assert.equal(handler.rotationSpeed(), (step + 1) * handler.speedsMinStep(), `${model}: speed ${index + 1}`);
       });
 
-      for (const [name, state] of Object.entries(handler.modeMaps)) {
+      //a model with no Auto has no modeMaps to round-trip
+      for (const [name, state] of Object.entries(handler.modeMaps || {})) {
         if (name === 'manual') {
           continue;
         }

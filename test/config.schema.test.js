@@ -19,12 +19,15 @@ const { mappedModels, deviceOptions, lackedOptions, resolveModel } = require('..
 //already switched on, or when the model field does not name a model that lacks
 //it. The model is read the way normaliseModel reads it (case, spaces and the
 //regional /suffix ignored). An error shows the option, as does an unmapped model.
-//A filter is switched on only by true: "auto", which a hand-written config may
-//hold, is truthy but follows the model, so it must not keep the filter in sight.
+//A filter or the air quality sensor is switched on only by true: "auto", which a
+//hand-written config may hold, is truthy but follows the model, so it must not
+//keep the option in sight.
 const FILTER_OPTIONS = ['preFilter', 'hepaFilter', 'carbonFilter'];
+//the options whose default follows the model
+const SELECT_OPTIONS = ['airQuality', ...FILTER_OPTIONS];
 const optionCondition = (option, lacking) =>
   'try { var device = model.devices[arrayIndices[0]]; ' +
-  `if (device.${option}${FILTER_OPTIONS.includes(option) ? ' === true' : ''}) { return true; } ` +
+  `if (device.${option}${SELECT_OPTIONS.includes(option) ? ' === true' : ''}) { return true; } ` +
   "var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; " +
   `return ${JSON.stringify(lacking)}.indexOf(key) === -1; ` +
   '} catch (e) { return true; }';
@@ -460,9 +463,9 @@ describe('config.schema hides device options a model cannot use', () => {
 
   //Automatic, or "auto" written by hand, is not a filter switched on, so a
   //model without that filter still hides it
-  it('hides a filter left on Automatic for a model that lacks it', () => {
+  it('hides an option left on Automatic for a model that lacks it', () => {
     for (const value of [null, 'auto']) {
-      for (const filter of FILTER_OPTIONS) {
+      for (const filter of SELECT_OPTIONS) {
         for (const model of lackingModels(filter)) {
           assert.equal(visible(filter, { model, [filter]: value }), false, `${filter} = ${value} on ${model}`);
         }
@@ -516,17 +519,17 @@ describe('config.schema hides device options a model cannot use', () => {
   });
 
   //A checkbox cannot say "follow the model": unticked reads as off. So each
-  //filter is a select whose first choice, Automatic, has no value. An unset
-  //field is undefined, and the select matches strictly, so only a choice whose
+  //filter, and the air quality sensor, is a select whose first choice,
+  //Automatic, has no value. An unset field is undefined, and the select matches strictly, so only a choice whose
   //value is undefined too shows for it: a null one rendered blank on
   //2.3.0-beta.3. Choosing Automatic leaves the field empty, which the UI drops
   //from config.json on save. A titleMap of its own also stops the UI adding a
   //"None" choice. The property stays a plain boolean: on a string and boolean
   //union the UI turns true into "true" when it saves, which matches nothing.
-  it('offers each filter as Automatic, On or Off, showing Automatic when unset', () => {
+  it('offers air quality and each filter as Automatic, On or Off, showing Automatic when unset', () => {
     const deviceProperties = schema.schema.properties.devices.items.properties;
 
-    for (const filter of FILTER_OPTIONS) {
+    for (const filter of SELECT_OPTIONS) {
       const item = findLayoutItem(schema.layout, `devices[].${filter}`);
       assert.equal(item.type, 'select', `${filter} layout type`);
       assert.deepEqual(
@@ -564,7 +567,7 @@ describe('config.schema hides device options a model cannot use', () => {
     logger.configure({ info: noop, warn: (message) => warnings.push(message), error: noop }, {});
 
     try {
-      for (const filter of FILTER_OPTIONS) {
+      for (const filter of SELECT_OPTIONS) {
         for (const model of [undefined, ...mappedModels]) {
           for (const value of [undefined, null, 'auto', true, false, 'yes']) {
             const deviceMap = new Map();

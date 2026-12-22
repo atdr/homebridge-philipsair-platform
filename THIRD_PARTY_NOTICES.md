@@ -6,10 +6,11 @@ from other projects under their own licences, listed here.
 ## ruaan-deysel/ha-philips-airpurifier
 
 Most of the per-model mappings in `src/accessories/accessories.models.js` (every
-model entry other than the AC0850, AC1715, AC3036 and AC3829, plus the AC3036
-Auto value, the AC1715 display values, the AC3829 speed ladder, the dashed
-variant of the AC0850 and the power register of the dash-less AC1715 variant)
-are derived from the device model data in
+model entry other than the AC0650, AC0651, AC0850, AC1715, AC3036 and AC3829,
+plus the AC3036 Auto value, the AC1715 display values, the AC3829 speed ladder,
+the dashed variant of the AC0850 and the power registers of the AC0650, the
+AC0651 and the dash-less AC1715 variant) are derived from the device model data
+in
 [ruaan-deysel/ha-philips-airpurifier](https://github.com/ruaan-deysel/ha-philips-airpurifier),
 `custom_components/philips_airpurifier/device_models.py` and `const.py`, at
 commit `eb53e20140d3c9ec06c2370fd7c6a962421c0452`. That project is licensed
@@ -92,6 +93,21 @@ and the properties with no HomeKit surface here (the fan level, standby monitor,
 diagnostic and device information registers, and the filter reset values) were
 left out. The comment on the entry in `accessories.models.js` describes each
 change.
+
+The AC0650 entry is derived from the `"AC0650/10"` entry of the same file, at
+the same version: the mode and speed values on `D0310C` and both filter
+registers. Its power register is again the exception, `D03102` from
+ha-philips-airpurifier's `const.py` (above).
+
+That data has been **modified**: it was translated from YAML into this plugin's
+model format, the power register `D0310D` it names was replaced with `D03102`,
+the value `1` it labels Auto was relabelled Medium, its PM2.5 sensor was
+dropped, and the properties with no HomeKit surface here (the fan level, the
+device information registers, and the filter reset values) were left out. The
+relabelling and the dropped sensor follow an AC0650/10 owner's report,
+[ShorMeneses/philips-airplus-homeassistant#44](https://github.com/ShorMeneses/philips-airplus-homeassistant/issues/44),
+of which only the reported behaviour was used. The comment on the entry in
+`accessories.models.js` describes each change.
 
 The dash-less variant of the AC1715 entry (its `dialects.dashless`) is derived
 from the `"AC1715/70"` and `"AC1715/11"` entries of the same file, at the same
