@@ -21,6 +21,8 @@
 //device can be put in from its panel or the Philips app (a pollution or gas
 //preset, say): read-only, they read as Auto but are never written, so they
 //change neither what Auto sends nor what the selector offers.
+//A mapped model with no automatic mode leaves 'modeMaps' out, which pins the
+//selector to Manual.
 //'fanLevel' is optional, for a model that reports the fan's actual level in a
 //register of its own: 'key' names that register, and 'steps' are the slider's
 //steps, slowest first, each a 'level' it reads and a 'write' it sends, either
@@ -285,6 +287,37 @@ const models = {
     extraSetFlags: ['-I'],
     unsupported: ['mode', 'cl'],
   },
+  //Owners report that a local connection to the AC0650 is refused or times out
+  //(kongo09/philips-airpurifier-coap#101, tinkerologie/ha-philips-airpurifier#1,
+  //seydx/homebridge-philipsair-platform#173, rgerganov/py-air-control#103), so
+  //it appears to work only through Philips' cloud. This mapping is for a unit
+  //that does answer locally, and nothing in it has been checked that way.
+  //
+  //Registers and speeds were read over the cloud: the AC0650/10 entry of
+  //Micheledipaola/homebridge-philips-airplus (MIT; see
+  //THIRD_PARTY_NOTICES.md), corrected by an owner's report
+  //(ShorMeneses/philips-airplus-homeassistant#44): D0310C 1 is Medium, not
+  //the Auto that data labels it, and its PM2.5 sensor never gives a value.
+  //Power is D03102 for the reason given at the AC0651.
+  //
+  //Philips' specification lists Sleep, Medium and Turbo, and no automatic
+  //mode, air quality sensor, child lock or night light, so there are no
+  //modeMaps: HomeKit's auto/manual selector is pinned to Manual.
+  //
+  //Listed after the AC0651, whose registers include all of these: a status
+  //that does not name its model is left to the AC0651
+  AC0650: {
+    speeds: [{ D0310C: 17 }, { D0310C: 1 }, { D0310C: 18 }],
+    keyMaps: {
+      pwr: 'D03102',
+      fltsts0: 'D0520D',
+      flttotal0: 'D05207',
+      fltsts1: 'D0540E',
+      flttotal1: 'D05408',
+    },
+    extraSetFlags: ['-I'],
+    unsupported: ['mode', 'cl', 'func', 'uil', 'aqil', 'iaql', 'pm25'],
+  },
 };
 
 //The entries below are imported from ruaan-deysel/ha-philips-airpurifier
@@ -413,32 +446,6 @@ const AC32XX_SPEEDS = [
 const AC0950_SPEEDS = [{ D0310C: 17 }, { D0310C: 19 }, { D0310C: 18 }];
 
 Object.assign(models, {
-  //dashed dialect, the AC0850 AWS_Philips_AIR configuration
-  //ruaan-deysel/ha-philips-airpurifier gives the AC0650: Sleep and Turbo only,
-  //no light or child lock, and no pre-filter
-  AC0650: {
-    speeds: [{ mode: 'Sleep' }, { mode: 'Turbo' }],
-    modeMaps: {
-      auto: { mode: 'Auto General' },
-    },
-    keyMaps: {
-      pwr: 'D03-02',
-      mode: 'D03-12',
-      iaql: 'D03-32',
-      pm25: 'D03-33',
-      fltsts1: 'D05-14',
-      flttotal1: 'D05-08',
-    },
-    valueMaps: {
-      pwr: {
-        OFF: 0,
-        ON: 1,
-        0: 'OFF',
-        1: 'ON',
-      },
-    },
-  },
-
   //legacy dialect: the generic keys are the wire keys, so only the speeds and
   //modes are the model's own
 
@@ -1056,7 +1063,18 @@ const CAPABILITIES = {
     ],
   },
   AC0651: { lacks: ['sleepSpeed', 'allergicFunc', 'light', 'temperature', 'humidity', 'carbonFilter'] },
-  AC0650: { lacks: ['sleepSpeed', 'allergicFunc'] },
+  AC0650: {
+    lacks: [
+      'sleepSpeed',
+      'allergicFunc',
+      'airQuality',
+      'humidifier',
+      'light',
+      'temperature',
+      'humidity',
+      'carbonFilter',
+    ],
+  },
   AC1214: { lacks: ['sleepSpeed'] },
   AC2729: { lacks: ['sleepSpeed'] },
   AC2889: { lacks: ['sleepSpeed'] },
@@ -1107,7 +1125,7 @@ modelConfig.lackedOptions = (key) =>
   (key && Object.prototype.hasOwnProperty.call(CAPABILITIES, key) && CAPABILITIES[key].lacks) || [];
 
 //The options that follow the model when the config leaves them unset. The air
-//quality sensor is on unless the model lacks it, as it always was. A filter is
+//quality sensor is on unless the model lacks it. A filter is
 //on only where every mapping the model has maps that filter's status: a filter
 //service that never gets a reading shows no life left and asks for a
 //replacement, so an unmapped or legacy model keeps it off, as before.

@@ -77,30 +77,44 @@ describe('accessories.service', () => {
     ]);
   });
 
-  it('pins the auto/manual switch to AUTO on a model with no mode at all', () => {
-    const accessory = Object.assign(
-      new hap.Accessory('Modeless Purifier', hap.uuid.generate('service-test-modeless')),
-      {
-        context: { config: { host: '192.168.1.142', port: 5683, model: 'AC0850' } },
-      }
-    );
-    const handler = new Handler(fakeApi, accessory);
-    handler.longPoll = noop;
-    //no model ships like this today: the AC0850 without its modeMaps
-    handler.modeMaps = undefined;
-
-    new Accessory(fakeApi, accessory, handler);
-    const purifier = accessory.getService(hap.Service.AirPurifier);
+  //the AC0650 has no automatic mode
+  it('pins the auto/manual switch to MANUAL on a model with no Auto', () => {
+    const purifier = wire({ model: 'AC0650' });
 
     assert.deepEqual(
       purifier.getCharacteristic(hap.Characteristic.TargetAirPurifierState).props.validValues,
-      [hap.Characteristic.TargetAirPurifierState.AUTO],
+      [hap.Characteristic.TargetAirPurifierState.MANUAL],
       'the auto/manual switch was left switchable on a model with no mode'
     );
     assert.equal(
       purifier.getCharacteristic(hap.Characteristic.TargetAirPurifierState).value,
-      hap.Characteristic.TargetAirPurifierState.AUTO,
+      hap.Characteristic.TargetAirPurifierState.MANUAL,
       'the characteristic was left holding a value outside its own validValues'
+    );
+  });
+
+  it('takes the tiles the AC0650 does not have off a cached accessory, keeping the purifier', () => {
+    const accessory = Object.assign(new hap.Accessory('Cached AC0650', hap.uuid.generate('service-test-ac0650')), {
+      context: { config: { host: '192.168.1.142', port: 5683, model: 'AC0650', airQuality: false } },
+    });
+
+    const purifier = accessory.addService(hap.Service.AirPurifier, 'Cached AC0650', 'purifier');
+    purifier.addCharacteristic(hap.Characteristic.LockPhysicalControls);
+    purifier
+      .getCharacteristic(hap.Characteristic.TargetAirPurifierState)
+      .updateValue(hap.Characteristic.TargetAirPurifierState.AUTO);
+    accessory.addService(hap.Service.AirQualitySensor, 'Air Quality', 'Air Quality');
+    accessory.addService(hap.Service.Lightbulb, 'Light', 'Light');
+
+    wireAccessory(undefined, 'ac0650', accessory);
+
+    assert.equal(accessory.getService(hap.Service.AirPurifier), purifier);
+    assert.equal(accessory.getService(hap.Service.AirQualitySensor), undefined);
+    assert.equal(accessory.getService(hap.Service.Lightbulb), undefined);
+    assert.equal(purifier.testCharacteristic(hap.Characteristic.LockPhysicalControls), false);
+    assert.equal(
+      purifier.getCharacteristic(hap.Characteristic.TargetAirPurifierState).value,
+      hap.Characteristic.TargetAirPurifierState.MANUAL
     );
   });
 

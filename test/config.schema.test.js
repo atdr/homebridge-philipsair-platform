@@ -21,10 +21,16 @@ const { mappedModels, deviceOptions, lackedOptions, resolveModel } = require('..
 //regional /suffix ignored). An error shows the option, as does an unmapped model.
 //A filter is switched on only by true: "auto", which a hand-written config may
 //hold, is truthy but follows the model, so it must not keep the filter in sight.
+//The air quality sensor is ticked by default, and the UI saves that for every
+//model, so being on says nothing there and does not keep it in sight.
 const FILTER_OPTIONS = ['preFilter', 'hepaFilter', 'carbonFilter'];
+const shownWhenOn = (option) =>
+  option === 'airQuality'
+    ? ''
+    : `if (device.${option}${FILTER_OPTIONS.includes(option) ? ' === true' : ''}) { return true; } `;
 const optionCondition = (option, lacking) =>
   'try { var device = model.devices[arrayIndices[0]]; ' +
-  `if (device.${option}${FILTER_OPTIONS.includes(option) ? ' === true' : ''}) { return true; } ` +
+  shownWhenOn(option) +
   "var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; " +
   `return ${JSON.stringify(lacking)}.indexOf(key) === -1; ` +
   '} catch (e) { return true; }';
@@ -458,6 +464,16 @@ describe('config.schema hides device options a model cannot use', () => {
     }
   });
 
+  //ticked is only the default there, and the runtime leaves the sensor out of
+  //such a model without a warning, so there is nothing to switch off
+  it('never offers the air quality sensor on a model without one', () => {
+    assert.deepEqual(lackingModels('airQuality'), ['AC0650']);
+    for (const airQuality of [undefined, true, false]) {
+      assert.equal(visible('airQuality', { model: 'AC0650', airQuality }), false, String(airQuality));
+      assert.equal(visible('airQuality', { model: 'AC0850', airQuality }), true, String(airQuality));
+    }
+  });
+
   //Automatic, or "auto" written by hand, is not a filter switched on, so a
   //model without that filter still hides it
   it('hides a filter left on Automatic for a model that lacks it', () => {
@@ -470,33 +486,58 @@ describe('config.schema hides device options a model cannot use', () => {
     }
   });
 
-  //the section lists only what a device may or may not have; the air quality
-  //sensor and filter life are not in it, so it says where they went
-  it('names the section of optional accessories and says what is always shown', () => {
+  //the options carry their own descriptions, so the section needs none
+  it('names the section of optional accessories and leaves the explaining to its options', () => {
     const trail = findLayoutPath(schema.layout, 'devices[].humidifier');
     const section = trail[trail.length - 2];
     assert.equal(section.title, 'Optional accessories');
-    assert.match(section.description, /air quality/i);
-    assert.match(section.description, /filter life/i);
+    assert.equal(section.description, undefined);
+  });
+
+  //a section whose every option is hidden still draws its heading, and opening
+  //it shows nothing
+  it('shows each section of options exactly while it has one to show', () => {
+    for (const first of ['devices[].humidifier', 'devices[].preFilter']) {
+      const trail = findLayoutPath(schema.layout, first);
+      const section = trail[trail.length - 2];
+      const run = new Function('model', 'arrayIndices', section.condition.functionBody);
+      const options = section.items.map((item) => item.key.replace('devices[].', ''));
+      const settings = [
+        {},
+        { airQuality: true },
+        { airQuality: false },
+        ...options.map((option) => ({ [option]: true })),
+      ];
+
+      for (const model of [undefined, '', 'AC9999', 'ac0650/10', ...mappedModels]) {
+        for (const setting of settings) {
+          const device = { active: true, model, ...setting };
+          //an option without a condition, such as the filter change threshold, always shows
+          const any = options.some((option) => !deviceOptions.includes(option) || visible(option, device));
+          const where = `${section.title} on ${JSON.stringify(device)}`;
+
+          assert.equal(Boolean(run({ devices: [device] }, [0])), any, where);
+          assert.equal(Boolean(run({ devices: [{ ...device, active: false }] }, [0])), false, `inactive: ${where}`);
+        }
+      }
+      assert.equal(Boolean(run({ devices: [] }, [0])), false);
+    }
   });
 
   //Config UI X fills every field missing from a device with its schema default
   //(setSchemaDefaults on), and saves what it then holds, so a true or false
-  //default would be a choice frozen into config.json for good. Only the air
-  //quality sensor has a default that is the same for every model. A filter's
-  //has no default at all: the select shows it as Automatic, and the save leaves
-  //it out (returnEmptyFields off), so the runtime settles it from the model
-  it('gives a boolean default only to an option whose default does not depend on the model', () => {
-    const { defaultedOptions, onByDefault } = require('../src/accessories/accessories.models');
+  //default would be a choice frozen into config.json for good. The air quality
+  //sensor can have one: it is on wherever the model has the sensor, and where it
+  //does not the form hides it and the runtime ignores it. A filter's default
+  //depends on the model, so it has none: the select shows it as Automatic, and
+  //the save leaves it out (returnEmptyFields off), so the runtime settles it
+  it('ticks the air quality sensor by default and gives a filter no default', () => {
     const deviceProperties = schema.schema.properties.devices.items.properties;
 
-    for (const option of defaultedOptions) {
-      const onEverywhere = [undefined, ...mappedModels].every((key) => onByDefault(option, key));
-      if (onEverywhere) {
-        assert.equal(deviceProperties[option].default, true, `${option} default`);
-      } else {
-        assert.ok(!('default' in deviceProperties[option]), `${option} must have no default`);
-      }
+    assert.equal(deviceProperties.airQuality.default, true);
+    assert.equal(findLayoutItem(schema.layout, 'devices[].airQuality').type, undefined, 'a plain checkbox');
+    for (const filter of FILTER_OPTIONS) {
+      assert.ok(!('default' in deviceProperties[filter]), `${filter} must have no default`);
     }
   });
 

@@ -518,10 +518,10 @@ Defined in `src/accessories/accessories.models.js` (pure data; see
    > capture showed it is the fan level (see `fanLevel` below), which removes it
    > from the `mode`/`cl` candidates.
 
-**Imported models.** 35 entries after these four were imported in bulk from
+**Imported models.** 34 entries besides these four were imported in bulk from
 ruaan-deysel/ha-philips-airpurifier, with corrections from
 ruaan-deysel/homebridge-philips-airctrl (`THIRD_PARTY_NOTICES.md`), and none is
-validated here. They fall into the same three dialects:
+validated here. They fall into the legacy and dash-less dialects:
 
 - **Legacy** (20: AC1214, AC2729, AC2889, AC29xx, AC3033/AC3039, AC305x, AC3259,
   AC3836, AC3854/AC3858, AC4236, AC4550/AC4558, AC5659/AC5660): no key maps, a
@@ -529,8 +529,6 @@ validated here. They fall into the same three dialects:
   like the AC3829 and AC3036. The AC3836 writes and reads Auto as `AG` with `om`
   `'1'`, and the AC4550/AC4558 as `AG` (allergen `A`) with `om` `'a'`, their
   manual speeds being `om` alone.
-- **Dashed** (AC0650): the AC1715 shape cut down to `Sleep`/`Turbo`, with no
-  light, lock or pre-filter registers.
 - **Dash-less** (14: AC0950/AC0951, AC22xx, AC32xx, AC3420/AC3421, AC3737,
   AC4220/AC4221, AMF765): the AC0850 shape plus `cl` → `D03103` (1/0 through
   `valueMaps.cl`), `rh` → `D03125` and the pre-filter `D0520D`/`D05207`.
@@ -555,6 +553,17 @@ marks `mode` and `cl` unsupported and has no light. Power is `D03102`, not the
 `D0310D` is the fan's actual level (`fanLevel` below). It sits right after the
 AC0850 in `models` so that `identifyModel`, which gives a tie to the first
 entry, picks it over the imported dash-less models on an AC0651 status.
+
+**AC0650.** Owners report that a local connection to it is refused, so it
+appears to work only through Philips' cloud
+([issue #221](https://github.com/atdr/homebridge-philipsair-platform/issues/221)).
+Its entry, for a unit that does answer locally, comes from the same cloud plugin
+and is the AC0651's without Auto and the allergen index and PM2.5 registers:
+`D0310C` 17, 1 (Medium, which that data labels Auto) and 18, power `D03102`,
+both filter pairs, and `mode`, `cl`, `func`, `uil`, `aqil`, `iaql` and `pm25`
+`unsupported`. With no `modeMaps` it is the one mapped model whose
+`supportsMode()` is false. It sits after the AC0651, whose registers include all
+of its own, so only a status that names itself identifies an AC0650.
 
 A fourth field, **`unsupported`**, is a per-model list of generic keys the
 device has no register for at all. `Handler.supports(key)` reads it, and it
@@ -605,6 +614,9 @@ only mechanism behind `TargetAirPurifierState`: there is no separate legacy
   with a startup warning (`hasAllergenMode`, `accessories.setup.js`). The option
   only changes what Auto sends (`modelConfig(...).autoWrite`,
   `Handler.autoWrite`); `modeMaps` stays whole.
+
+A mapped model with no automatic mode (the AC0650) leaves `modeMaps` out, which
+pins the selector to Manual and makes `inAutoMode()` false.
 
 A sixth field, **`alsoAuto`**, sits beside `modeMaps` rather than in it: a
 read-only list of further automatic states a device can be put in from its panel
@@ -810,19 +822,19 @@ a condition must not put a dot inside a regular expression or a string. The form
 reads only the `model` field, not the name fallback `resolveModel` uses, so it
 can show an option that does nothing but never hides one that works.
 
-| Service                                      | Condition         | Key characteristics (source key → HAP)                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| -------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AccessoryInformation`                       | always            | Manufacturer from config; Model/SerialNumber/FirmwareRevision from config or package version, else as the device last reported them (`src/platform.js`, #180, #209)                                                                                                                                                                                                                                                                                           |
-| `AirPurifier`                                | always            | `Active` (`pwr`), `CurrentAirPurifierState` (`pwr`→0/2), `TargetAirPurifierState` (`Handler.inAutoMode()`: the `modeMaps.auto` or `modeMaps.allergen` registers, AUTO while no mode is reported; pinned to `validValues: [AUTO]` when `supportsMode()` is false, since HAP requires the characteristic), `LockPhysicalControls` (`cl`; not added at all, and removed from a cached accessory, when `cl` is `unsupported`), `RotationSpeed` (previous section) |
-| `AirQualitySensor`                           | `airQuality` ¹    | `AirQuality` (`iaql`, through `airQualityLevel`), `PM2_5Density` (`pm25`)                                                                                                                                                                                                                                                                                                                                                                                     |
-| `FilterMaintenance` ("Pre Filter")           | `preFilter` ¹     | `FilterChangeIndication` (life \<= `filterChangeThreshold`, default 10%), `FilterLifeLevel` (`fltsts0`)                                                                                                                                                                                                                                                                                                                                                       |
-| `FilterMaintenance` ("Active carbon filter") | `carbonFilter` ¹  | same, from `fltsts2`                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `FilterMaintenance` ("HEPA filter")          | `hepaFilter` ¹    | same, from `fltsts1`                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `FilterMaintenance` ("Wick filter")          | with `humidifier` | same, from `wicksts`                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `HumidifierDehumidifier`                     | `humidifier`      | `Active`, `CurrentHumidifierDehumidifierState` (validValues INACTIVE/HUMIDIFYING only), `TargetHumidifierDehumidifierState` (HUMIDIFIER only), `RelativeHumidityHumidifierThreshold` (`rhset`, minStep 25), `WaterLevel` (`wl`)                                                                                                                                                                                                                               |
-| `TemperatureSensor`                          | `temperature`     | `CurrentTemperature` (`temp`)                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `HumiditySensor`                             | `humidity`        | `CurrentRelativeHumidity` (`rh`)                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `Lightbulb`                                  | `light`           | `On` (`pwr === '1' && aqil > 0`; forced off when the device is off), `Brightness` (`aqil`, minStep 25)                                                                                                                                                                                                                                                                                                                                                        |
+| Service                                      | Condition         | Key characteristics (source key → HAP)                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| -------------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AccessoryInformation`                       | always            | Manufacturer from config; Model/SerialNumber/FirmwareRevision from config or package version, else as the device last reported them (`src/platform.js`, #180, #209)                                                                                                                                                                                                                                                                                                                      |
+| `AirPurifier`                                | always            | `Active` (`pwr`), `CurrentAirPurifierState` (`pwr`→0/2), `TargetAirPurifierState` (`Handler.inAutoMode()`: the `modeMaps.auto` or `modeMaps.allergen` registers, AUTO while no mode is reported; pinned to `validValues: [MANUAL]` when `supportsMode()` is false, on a model with no Auto, since HAP requires the characteristic), `LockPhysicalControls` (`cl`; not added at all, and removed from a cached accessory, when `cl` is `unsupported`), `RotationSpeed` (previous section) |
+| `AirQualitySensor`                           | `airQuality` ¹    | `AirQuality` (`iaql`, through `airQualityLevel`), `PM2_5Density` (`pm25`)                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `FilterMaintenance` ("Pre Filter")           | `preFilter` ¹     | `FilterChangeIndication` (life \<= `filterChangeThreshold`, default 10%), `FilterLifeLevel` (`fltsts0`)                                                                                                                                                                                                                                                                                                                                                                                  |
+| `FilterMaintenance` ("Active carbon filter") | `carbonFilter` ¹  | same, from `fltsts2`                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `FilterMaintenance` ("HEPA filter")          | `hepaFilter` ¹    | same, from `fltsts1`                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `FilterMaintenance` ("Wick filter")          | with `humidifier` | same, from `wicksts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `HumidifierDehumidifier`                     | `humidifier`      | `Active`, `CurrentHumidifierDehumidifierState` (validValues INACTIVE/HUMIDIFYING only), `TargetHumidifierDehumidifierState` (HUMIDIFIER only), `RelativeHumidityHumidifierThreshold` (`rhset`, minStep 25), `WaterLevel` (`wl`)                                                                                                                                                                                                                                                          |
+| `TemperatureSensor`                          | `temperature`     | `CurrentTemperature` (`temp`)                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `HumiditySensor`                             | `humidity`        | `CurrentRelativeHumidity` (`rh`)                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `Lightbulb`                                  | `light`           | `On` (`pwr === '1' && aqil > 0`; forced off when the device is off), `Brightness` (`aqil`, minStep 25)                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ¹ Left unset, these four follow the model (`defaultedOptions` and `onByDefault`
 in `accessories.models.js`): `airQuality` is on unless the model lacks it, and a
@@ -851,7 +863,10 @@ stops the UI adding a "None" choice. Keep the property a plain `boolean`: on a
 and saves On as `"true"`, which matches nothing on reload. `Config` treats
 `"auto"` and `null` as unset, and warns on any other non-boolean. A filter's
 layout condition tests `=== true`, so a truthy `"auto"` does not keep it in
-sight on a model that lacks it.
+sight on a model that lacks it. The form saves the air quality sensor's ticked
+default for every model, so `true` there is no sign the user chose it: its
+condition ignores the value and goes by the model alone, and `leaveOutLacked`
+switches it off on a model without the sensor (the AC0650) with no warning.
 
 Each `FilterMaintenance` service is linked (`addLinkedService`) to the service
 it belongs to: the wick filter to the humidifier, the rest to the purifier

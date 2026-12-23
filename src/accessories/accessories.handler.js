@@ -1328,8 +1328,8 @@ class Handler {
   }
 
   /**
-   * Whether the model has an auto/manual concept HomeKit's
-   * TargetAirPurifierState can drive: `modeMaps` naming the registers that
+   * Whether the model has an automatic mode for HomeKit's
+   * TargetAirPurifierState to drive: `modeMaps` naming the registers that
    * mean Auto, whether or not they include a 'mode' register (the AC0850 has
    * none). Kept apart from `supports('mode')`, which means the register itself.
    */
@@ -1548,11 +1548,11 @@ class Handler {
 
   /**
    * Whether the device is in Auto, as TargetAirPurifierState reports it. A
-   * device that has not reported its mode yet reads as AUTO, and a model with
-   * no modeMaps, whose selector is pinned to AUTO, always does.
+   * device that has not reported its mode yet reads as AUTO. A model with no
+   * modeMaps has no Auto, so it never does: its selector is pinned to MANUAL.
    */
   inAutoMode() {
-    return !this.modeMaps || !this.modeReported() || this.confirmedAuto();
+    return !!this.modeMaps && (!this.modeReported() || this.confirmedAuto());
   }
 
   async setPurifierTargetState(state) {
@@ -1822,8 +1822,8 @@ class Handler {
       }
 
       if (value > 0) {
-        //MANUAL is not a value this characteristic accepts on a model with no
-        //mode: accessories.service.js constrains it to AUTO there
+        //a model with no Auto has the switch pinned to MANUAL
+        //(accessories.service.js), so there is nothing to move
         if (this.supportsMode()) {
           this.purifierService.updateCharacteristic(this.api.hap.Characteristic.TargetAirPurifierState, 0);
         }

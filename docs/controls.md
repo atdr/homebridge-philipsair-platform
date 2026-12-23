@@ -6,12 +6,12 @@ the purifier off, as everywhere in the Home app. The child lock is a setting on
 the same accessory. The light, the temperature and humidity sensors, the
 humidifier and the filter status are separate accessories or services, offered
 when their option is on in the [config](../README.md#device-options). The air
-quality sensor is on unless you switch it off, and a filter whose life the
-model's mapping reads is on unless you set it to Off. Each one is named,
-`Air Quality`, `Pre Filter`, `Light` and so on, so their tiles can be told
-apart, and a name changed in the Home app is kept. Each filter is linked to the
-purifier (the wick filter to the humidifier), which is what lets the Home app
-show its filter life and ask for a filter change.
+quality sensor is on unless you switch it off or the model has none, and a
+filter whose life the model's mapping reads is on unless you set it to Off. Each
+one is named, `Air Quality`, `Pre Filter`, `Light` and so on, so their tiles can
+be told apart, and a name changed in the Home app is kept. Each filter is linked
+to the purifier (the wick filter to the humidifier), which is what lets the Home
+app show its filter life and ask for a filter change.
 
 How each control maps to the device depends on the model set in the `model`
 field (see [Device support](../README.md#device-support)).
@@ -56,7 +56,7 @@ Manual goes back to Sleep or Turbo, whichever was last.
 
 | Model                                                          | Slider steps                                                                                                                                            | Auto on the switch sends                                |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| AC0650                                                         | 50% Sleep, 100% Turbo                                                                                                                                   | `Auto General`                                          |
+| AC0650                                                         | 33% Sleep, 67% Medium, 100% Turbo                                                                                                                       | No Auto                                                 |
 | AC0850 (dash-less)                                             | 25% Sleep, 50% and 75% Auto, 100% Turbo                                                                                                                 | `D0310C` 0 ¹                                            |
 | AC0850 (dashed)                                                | 50% Sleep, 100% Turbo                                                                                                                                   | `Auto General` ¹                                        |
 | AC0651, AC0950, AC0951, AC3420, AC3421                         | 33% Sleep, 67% Medium, 100% Turbo                                                                                                                       | `D0310C` 0                                              |
@@ -103,6 +103,12 @@ and leaves the speed to the purifier rather than restoring the last one, because
 the plugin has no confirmed way to set both at once on hardware it does not
 know.
 
+The AC0650 has no automatic mode, so its auto/manual switch stays on Manual.
+Before the first status arrives, or while the purifier reports a speed that is
+none of the three, its slider reads 0%. Owners report that the AC0650 only works
+through Philips' cloud, so this mapping may never reach yours (see
+[Device support](../README.md#device-support)).
+
 ## Air quality
 
 The air quality level in the Home app follows the index the purifier reports,
@@ -134,9 +140,9 @@ reading. A model this section does not name keeps every light, sensor and filter
 tile. The Homebridge UI does not offer these options for the models named here,
 unless one is already on.
 
-- **Child lock** is offered on every model except the AC0651, the AC0850 and the
-  dash-less AC1715. ha-philips-airpurifier offers no child lock on the AC0650,
-  AC2889, AC3033, AC3036, AC3039, AC3055, AC3059, AC3259, AC3836, AC5659,
+- **Child lock** is offered on every model except the AC0650, the AC0651, the
+  AC0850 and the dash-less AC1715. ha-philips-airpurifier offers no child lock
+  on the AC2889, AC3033, AC3036, AC3039, AC3055, AC3059, AC3259, AC3836, AC5659,
   AC5660, and the /50 variants of the AC3854 and AC3858, so there it may do
   nothing.
 - On the models that report dash-less registers such as `D03102` (the AC0950,
@@ -158,6 +164,11 @@ unless one is already on.
     one that cannot work.
 - The AC0651 gets no light, temperature, humidity or carbon filter tile: its
   mapping has no register for any of them.
+- The AC0650 gets no air quality sensor, light, temperature, humidity or carbon
+  filter tile, and the humidifier option does nothing. Philips lists no air
+  quality sensor or night light for it, and its mapping has no register for the
+  rest. Its two filters show as the pre-filter and the HEPA filter. The air
+  quality option is never offered for it, and is ignored if set.
 - The AC0850 is a purifier only, with one NanoProtect filter cartridge, in both
   its register dialects. It gets no humidifier, light, temperature, humidity,
   pre-filter or carbon filter tile. Its one filter's life shows as the HEPA

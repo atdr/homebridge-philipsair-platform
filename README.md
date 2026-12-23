@@ -228,7 +228,8 @@ Home Assistant integration
 [ha-philips-airpurifier](https://github.com/ruaan-deysel/ha-philips-airpurifier)
 with corrections from its Homebridge port
 [homebridge-philips-airctrl](https://github.com/ruaan-deysel/homebridge-philips-airctrl),
-and, for the AC0651 and the dash-less AC1715, the Philips cloud plugin
+and, for the AC0650, the AC0651 and the dash-less AC1715, the Philips cloud
+plugin
 [homebridge-philips-airplus](https://github.com/Micheledipaola/homebridge-philips-airplus).
 Most have not been tried on hardware by this project.
 [THIRD_PARTY_NOTICES.md](https://github.com/atdr/homebridge-philipsair-platform/blob/main/THIRD_PARTY_NOTICES.md)
@@ -251,13 +252,14 @@ acted on straight away:
 aioairctrl -H 10.0.1.16 -P 5683 status -J
 ```
 
-Support falls into three tiers:
+Support falls into four tiers:
 
-| Tier            | Description and models                                                                                                                                                                                                                                                                                                                                                                               |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Validated ★** | As Supported, and also confirmed on hardware by this project.<br>**Models:** AC0850 ★                                                                                                                                                                                                                                                                                                                |
-| **Supported**   | Dedicated mapping, taken from a source with hardware evidence.<br>**Models:** AC0650, AC0651, AC0950, AC0951, AC1214, AC1715, AC2210, AC2220, AC2221, AC2729, AC2889, AC2936, AC2939, AC2958, AC2959, AC3033, AC3036, AC3039, AC3055, AC3059, AC3210, AC3220, AC3221, AC3259, AC3420, AC3421, AC3737, AC3829, AC3836, AC3854, AC3858, AC4220, AC4221, AC4236, AC4550, AC4558, AC5659, AC5660, AMF765 |
-| **Other**       | Default mapping. Often fits, never guaranteed.<br>**Models:** Any other model                                                                                                                                                                                                                                                                                                                        |
+| Tier            | Description and models                                                                                                                                                                                                                                                                                                                                                                       |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Validated ★** | As Supported, and also confirmed on hardware by this project.<br>**Models:** AC0850 ★                                                                                                                                                                                                                                                                                                        |
+| **Supported**   | Dedicated mapping, taken from a source with hardware evidence.<br>**Models:** AC0651, AC0950, AC0951, AC1214, AC1715, AC2210, AC2220, AC2221, AC2729, AC2889, AC2936, AC2939, AC2958, AC2959, AC3033, AC3036, AC3039, AC3055, AC3059, AC3210, AC3220, AC3221, AC3259, AC3420, AC3421, AC3737, AC3829, AC3836, AC3854, AC3858, AC4220, AC4221, AC4236, AC4550, AC4558, AC5659, AC5660, AMF765 |
+| **Cloud only**  | Has a mapping, but owners report that it only works through Philips' cloud. If yours refuses the connection, this plugin cannot control it.<br>**Models:** AC0650                                                                                                                                                                                                                            |
+| **Other**       | Default mapping. Often fits, never guaranteed.<br>**Models:** Any other model                                                                                                                                                                                                                                                                                                                |
 
 ## Troubleshooting
 
@@ -607,7 +609,11 @@ network, or one whose address has changed. An address that used to work and
 stopped is usually a DHCP lease that renewed onto a different one, so check the
 purifier's current address on your router and set a reservation for it. If the
 address is right and the device is powered, check that nothing else is holding
-its single connection, as in the section above.
+its single connection, as in the section above. An AC0650 may have no local
+connection at all, because owners report that it only works through Philips'
+cloud (see [Device support](#device-support)), which a cloud integration such as
+[philips-airplus-homeassistant](https://github.com/ShorMeneses/philips-airplus-homeassistant)
+for Home Assistant uses.
 
 </details>
 
@@ -762,8 +768,8 @@ This plugin stands on other people's work:
   for the hardware corrections applied to that data, also under the Apache
   License 2.0.
 - [Micheledipaola/homebridge-philips-airplus](https://github.com/Micheledipaola/homebridge-philips-airplus),
-  for the AC0651 mapping, under the MIT License (see
-  [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
+  for the AC0650, AC0651 and dash-less AC1715 mappings, under the MIT License
+  (see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 - [kandelvijaya/homebridge-philipsair-platform](https://github.com/kandelvijaya/homebridge-philipsair-platform),
   for AC1715 speed and power mode fixes.
 - [`aioairctrl`](https://github.com/kongo09/aioairctrl), maintained by kongo09

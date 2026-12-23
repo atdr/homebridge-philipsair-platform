@@ -107,7 +107,8 @@ describe('accessories.models', () => {
 
   //one mechanism for every model: Auto is on the selector, never a slider step
   it('gives every mapped model an Auto that is not one of its speeds', () => {
-    for (const model of [undefined, ...modelConfig.mappedModels]) {
+    //the AC0650 has no automatic mode (see its own tests below)
+    for (const model of [undefined, ...modelConfig.mappedModels].filter((key) => key !== 'AC0650')) {
       const { speeds, modeMaps } = modelConfig({ model });
       const auto = Object.entries(modeMaps.auto);
 
@@ -544,6 +545,62 @@ describe('AC0651', () => {
 //The models imported from ruaan-deysel/ha-philips-airpurifier (see
 //THIRD_PARTY_NOTICES.md), by wire dialect. Each spot check below pins one
 //encoding a family depends on, so a slip in the shared data shows up here
+//read over the Philips cloud, never over local CoAP: see the models file
+describe('AC0650', () => {
+  const config = modelConfig({ model: 'AC0650/10' });
+  //an AC0650 as the cloud sources describe it: no allergen index, no PM2.5
+  const status = { D03102: 1, D0310C: 1, D0520D: 700, D05207: 720, D0540E: 4700, D05408: 4800 };
+
+  it('steps the slider through Sleep, Medium and Turbo', () => {
+    assert.deepEqual(config.speeds, [{ D0310C: 17 }, { D0310C: 1 }, { D0310C: 18 }]);
+  });
+
+  it('has no Auto to select or send', () => {
+    assert.equal(config.modeMaps, undefined);
+    assert.equal(config.autoWrite, undefined);
+  });
+
+  it('reads and writes the dash-less power and filter registers, sent with -I', () => {
+    assert.deepEqual(config.keyMaps, {
+      pwr: 'D03102',
+      fltsts0: 'D0520D',
+      flttotal0: 'D05207',
+      fltsts1: 'D0540E',
+      flttotal1: 'D05408',
+    });
+    assert.deepEqual(config.extraSetFlags, ['-I']);
+    assert.deepEqual(config.dialects, []);
+  });
+
+  it('records what the device does not have', () => {
+    assert.deepEqual(config.unsupported, ['mode', 'cl', 'func', 'uil', 'aqil', 'iaql', 'pm25']);
+    for (const key of ['iaql', 'pm25', 'aqil']) {
+      assert.equal(modelConfig.recordsAbsent('AC0650', key), true, key);
+    }
+    assert.equal(modelConfig.hasHumidifier('AC0650'), false);
+  });
+
+  it('keeps the air quality sensor off and both filters on when left unset', () => {
+    assert.equal(modelConfig.onByDefault('airQuality', 'AC0650'), false);
+    assert.equal(modelConfig.onByDefault('preFilter', 'AC0650'), true);
+    assert.equal(modelConfig.onByDefault('hepaFilter', 'AC0650'), true);
+    assert.equal(modelConfig.onByDefault('carbonFilter', 'AC0650'), false);
+  });
+
+  it('takes an AC0650 at its word when it names itself, and can read its status', () => {
+    assert.deepEqual(modelConfig.identifyModel({ ...status, D01S05: 'AC0650/10' }), {
+      key: 'AC0650',
+      certainty: 'reported',
+    });
+    assert.equal(modelConfig.readsStatus(status, config.keyMaps), true);
+  });
+
+  //its registers are a subset of the AC0651's, and a tie goes to the AC0651
+  it('leaves an anonymous status of its registers to the AC0651', () => {
+    assert.deepEqual(modelConfig.identifyModel(status), { key: 'AC0651', certainty: 'fingerprint' });
+  });
+});
+
 describe('imported models', () => {
   const imported = {
     legacy: [
@@ -568,7 +625,6 @@ describe('imported models', () => {
       'AC5659',
       'AC5660',
     ],
-    dashed: ['AC0650'],
     dashless: [
       'AC0950',
       'AC0951',
@@ -648,16 +704,6 @@ describe('imported models', () => {
     for (const dialect of ['dashless', 'dashed']) {
       assert.ok(modelConfig({ model: 'AC0850', dialect }).unsupported.includes('func'), dialect);
     }
-  });
-
-  it('gives the AC0650 the dashed power words and mode words', () => {
-    const config = modelConfig({ model: 'AC0650' });
-
-    assert.equal(config.keyMaps.pwr, 'D03-02');
-    assert.equal(config.keyMaps.mode, 'D03-12');
-    assert.equal(config.valueMaps.pwr[1], 'ON');
-    assert.deepEqual(config.speeds, [{ mode: 'Sleep' }, { mode: 'Turbo' }]);
-    assert.deepEqual(config.modeMaps, { auto: { mode: 'Auto General' } });
   });
 
   //homebridge-philips-airctrl, on an AC4220/12: D0310C 5 is already Turbo
@@ -785,13 +831,11 @@ describe('keys a model can never report', () => {
     assert.equal(modelConfig.neverReports('AC0850', 'fltsts1'), false);
   });
 
-  //the dashed AC1715 and the AC0650 are not dash-less and record nothing as
-  //unsupported, so nothing proves what they leave unmapped is absent
+  //the AC1715's dashed dialect records nothing as unsupported, so nothing
+  //proves what it leaves unmapped is absent
   it('claims nothing for a model with a dialect that is not dash-less', () => {
-    for (const model of ['AC1715', 'AC0650']) {
-      for (const key of sensorKeys) {
-        assert.equal(modelConfig.neverReports(model, key), false, `${model} ${key}`);
-      }
+    for (const key of sensorKeys) {
+      assert.equal(modelConfig.neverReports('AC1715', key), false, key);
     }
   });
 
@@ -854,12 +898,14 @@ describe('capability table', () => {
   //moves one of them has to move the table with it
   it('agrees with what the model maps prove about each model', () => {
     for (const model of mappedModels) {
-      const derived = [
+      const proven = [
         hasOwnSpeeds(model) && 'sleepSpeed',
         !hasAllergenMode(model) && 'allergicFunc',
         !hasHumidifier(model) && 'humidifier',
         ...Object.entries(optionKeys).map(([option, key]) => neverReports(model, key) && option),
       ].filter(Boolean);
+      //in the order the options are listed, which the test above holds the table to
+      const derived = deviceOptions.filter((option) => proven.includes(option));
 
       assert.deepEqual(lackedOptions(model), derived, model);
     }
