@@ -7,14 +7,10 @@ const { resolveModel, lackedOptions, recordsAbsent, defaultedOptions, onByDefaul
 //what the warning says about an option the capability table says can do
 //nothing for the model, in the order the warnings are logged. A model that
 //records a sensor as absent has none; otherwise the plugin reads no register
-//for it
+//for it. The air quality option is missing on purpose: see leaveOutLacked
 const DEAD_OPTIONS = {
   sleepSpeed: (model) => `The sleep speed option does nothing for the ${model}, which brings its own speed table.`,
   allergicFunc: (model) => `The allergic mode option does nothing for the ${model}, which has no plain allergen mode.`,
-  airQuality: (model) =>
-    recordsAbsent(model, 'iaql')
-      ? `The air quality option does nothing for the ${model}, which has no air quality sensor.`
-      : `The air quality option does nothing for the ${model}, which reports no air quality this plugin can read.`,
   humidifier: (model) =>
     `The humidifier option does nothing for the ${model}, which has no humidifier on/off this plugin can drive.`,
   light: (model) => `The light option does nothing for the ${model}, which has no light this plugin can switch.`,
@@ -38,7 +34,6 @@ const DEAD_OPTIONS = {
 //out when the model lacks them. The humidifier is left out by the service
 //wiring already, and the speed and allergen options build none
 const LEFT_OUT = {
-  airQuality: 'air quality sensor',
   light: 'light',
   temperature: 'temperature sensor',
   humidity: 'humidity sensor',
@@ -75,6 +70,12 @@ const leaveOutLacked = (device, key) => {
   }
   for (const option of device.defaulted) {
     device[option] = onByDefault(option, key);
+  }
+
+  //no warning for this one. The config UI ticks it by default and saves that for
+  //every model, so true does not mean the user asked for the sensor
+  if (lacks.includes('airQuality')) {
+    device.airQuality = false;
   }
 
   for (const [option, reason] of Object.entries(DEAD_OPTIONS)) {

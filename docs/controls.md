@@ -167,7 +167,8 @@ unless one is already on.
 - The AC0650 gets no air quality sensor, light, temperature, humidity or carbon
   filter tile, and the humidifier option does nothing. Philips lists no air
   quality sensor or night light for it, and its mapping has no register for the
-  rest. Its two filters show as the pre-filter and the HEPA filter.
+  rest. Its two filters show as the pre-filter and the HEPA filter. The air
+  quality option is never offered for it, and is ignored if set.
 - The AC0850 is a purifier only, with one NanoProtect filter cartridge, in both
   its register dialects. It gets no humidifier, light, temperature, humidity,
   pre-filter or carbon filter tile. Its one filter's life shows as the HEPA

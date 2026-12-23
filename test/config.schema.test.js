@@ -19,15 +19,18 @@ const { mappedModels, deviceOptions, lackedOptions, resolveModel } = require('..
 //already switched on, or when the model field does not name a model that lacks
 //it. The model is read the way normaliseModel reads it (case, spaces and the
 //regional /suffix ignored). An error shows the option, as does an unmapped model.
-//A filter or the air quality sensor is switched on only by true: "auto", which a
-//hand-written config may hold, is truthy but follows the model, so it must not
-//keep the option in sight.
+//A filter is switched on only by true: "auto", which a hand-written config may
+//hold, is truthy but follows the model, so it must not keep the filter in sight.
+//The air quality sensor is ticked by default, and the UI saves that for every
+//model, so being on says nothing there and does not keep it in sight.
 const FILTER_OPTIONS = ['preFilter', 'hepaFilter', 'carbonFilter'];
-//the options whose default follows the model
-const SELECT_OPTIONS = ['airQuality', ...FILTER_OPTIONS];
+const shownWhenOn = (option) =>
+  option === 'airQuality'
+    ? ''
+    : `if (device.${option}${FILTER_OPTIONS.includes(option) ? ' === true' : ''}) { return true; } `;
 const optionCondition = (option, lacking) =>
   'try { var device = model.devices[arrayIndices[0]]; ' +
-  `if (device.${option}${SELECT_OPTIONS.includes(option) ? ' === true' : ''}) { return true; } ` +
+  shownWhenOn(option) +
   "var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; " +
   `return ${JSON.stringify(lacking)}.indexOf(key) === -1; ` +
   '} catch (e) { return true; }';
@@ -461,11 +464,21 @@ describe('config.schema hides device options a model cannot use', () => {
     }
   });
 
+  //ticked is only the default there, and the runtime leaves the sensor out of
+  //such a model without a warning, so there is nothing to switch off
+  it('never offers the air quality sensor on a model without one', () => {
+    assert.deepEqual(lackingModels('airQuality'), ['AC0650']);
+    for (const airQuality of [undefined, true, false]) {
+      assert.equal(visible('airQuality', { model: 'AC0650', airQuality }), false, String(airQuality));
+      assert.equal(visible('airQuality', { model: 'AC0850', airQuality }), true, String(airQuality));
+    }
+  });
+
   //Automatic, or "auto" written by hand, is not a filter switched on, so a
   //model without that filter still hides it
-  it('hides an option left on Automatic for a model that lacks it', () => {
+  it('hides a filter left on Automatic for a model that lacks it', () => {
     for (const value of [null, 'auto']) {
-      for (const filter of SELECT_OPTIONS) {
+      for (const filter of FILTER_OPTIONS) {
         for (const model of lackingModels(filter)) {
           assert.equal(visible(filter, { model, [filter]: value }), false, `${filter} = ${value} on ${model}`);
         }
@@ -485,21 +498,18 @@ describe('config.schema hides device options a model cannot use', () => {
 
   //Config UI X fills every field missing from a device with its schema default
   //(setSchemaDefaults on), and saves what it then holds, so a true or false
-  //default would be a choice frozen into config.json for good. Only the air
-  //quality sensor has a default that is the same for every model. A filter's
-  //has no default at all: the select shows it as Automatic, and the save leaves
-  //it out (returnEmptyFields off), so the runtime settles it from the model
-  it('gives a boolean default only to an option whose default does not depend on the model', () => {
-    const { defaultedOptions, onByDefault } = require('../src/accessories/accessories.models');
+  //default would be a choice frozen into config.json for good. The air quality
+  //sensor can have one: it is on wherever the model has the sensor, and where it
+  //does not the form hides it and the runtime ignores it. A filter's default
+  //depends on the model, so it has none: the select shows it as Automatic, and
+  //the save leaves it out (returnEmptyFields off), so the runtime settles it
+  it('ticks the air quality sensor by default and gives a filter no default', () => {
     const deviceProperties = schema.schema.properties.devices.items.properties;
 
-    for (const option of defaultedOptions) {
-      const onEverywhere = [undefined, ...mappedModels].every((key) => onByDefault(option, key));
-      if (onEverywhere) {
-        assert.equal(deviceProperties[option].default, true, `${option} default`);
-      } else {
-        assert.ok(!('default' in deviceProperties[option]), `${option} must have no default`);
-      }
+    assert.equal(deviceProperties.airQuality.default, true);
+    assert.equal(findLayoutItem(schema.layout, 'devices[].airQuality').type, undefined, 'a plain checkbox');
+    for (const filter of FILTER_OPTIONS) {
+      assert.ok(!('default' in deviceProperties[filter]), `${filter} must have no default`);
     }
   });
 
@@ -519,17 +529,17 @@ describe('config.schema hides device options a model cannot use', () => {
   });
 
   //A checkbox cannot say "follow the model": unticked reads as off. So each
-  //filter, and the air quality sensor, is a select whose first choice,
-  //Automatic, has no value. An unset field is undefined, and the select matches strictly, so only a choice whose
+  //filter is a select whose first choice, Automatic, has no value. An unset
+  //field is undefined, and the select matches strictly, so only a choice whose
   //value is undefined too shows for it: a null one rendered blank on
   //2.3.0-beta.3. Choosing Automatic leaves the field empty, which the UI drops
   //from config.json on save. A titleMap of its own also stops the UI adding a
   //"None" choice. The property stays a plain boolean: on a string and boolean
   //union the UI turns true into "true" when it saves, which matches nothing.
-  it('offers air quality and each filter as Automatic, On or Off, showing Automatic when unset', () => {
+  it('offers each filter as Automatic, On or Off, showing Automatic when unset', () => {
     const deviceProperties = schema.schema.properties.devices.items.properties;
 
-    for (const filter of SELECT_OPTIONS) {
+    for (const filter of FILTER_OPTIONS) {
       const item = findLayoutItem(schema.layout, `devices[].${filter}`);
       assert.equal(item.type, 'select', `${filter} layout type`);
       assert.deepEqual(
@@ -567,7 +577,7 @@ describe('config.schema hides device options a model cannot use', () => {
     logger.configure({ info: noop, warn: (message) => warnings.push(message), error: noop }, {});
 
     try {
-      for (const filter of SELECT_OPTIONS) {
+      for (const filter of FILTER_OPTIONS) {
         for (const model of [undefined, ...mappedModels]) {
           for (const value of [undefined, null, 'auto', true, false, 'yes']) {
             const deviceMap = new Map();

@@ -196,7 +196,7 @@ of its own keeps every option.
 | `carbonFilter`          | Expose active carbon filter status to HomeKit.[^model-option][^filter-default]                                                                                                         | model       |
 | `hepaFilter`            | Expose HEPA/NanoProtect filter status to HomeKit.[^model-option][^filter-default]                                                                                                      | model       |
 | `filterChangeThreshold` | Remaining filter life, in percent, at or below which the Home app asks for a filter change. `0` asks only once a filter is used up.                                                    | `10`        |
-| `airQuality`            | Show the air quality and PM2.5 reading as a sensor in HomeKit. Set `false` if another sensor already covers the room.[^model-option][^air-default]                                     | model       |
+| `airQuality`            | Show the air quality and PM2.5 reading as a sensor in HomeKit. Set `false` if another sensor already covers the room.[^model-option]                                                   | `true`      |
 | `humidifier`            | Expose a separate humidifier accessory to HomeKit.                                                                                                                                     | `false`     |
 | `light`                 | Expose device lights as lightbulbs to HomeKit.[^model-option]                                                                                                                          | `false`     |
 | `temperature`           | Expose device temperature as a temperature sensor to HomeKit.[^model-option]                                                                                                           | `false`     |
@@ -828,7 +828,3 @@ endorsement by them.
     Off: Automatic leaves it unset. Set `true` or `false` to
     choose for yourself; `"auto"` or `null` mean the same as
     unset, and any other value is logged and treated as unset.
-
-[^air-default]: Left unset, the sensor is on unless the model has none, and on a
-    model without a mapping. The Homebridge UI offers it as
-    Automatic, On or Off: Automatic leaves it unset.

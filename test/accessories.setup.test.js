@@ -380,7 +380,22 @@ describe('accessories.setup', () => {
     assert.deepEqual(warn, []);
   });
 
-  it('warns about everything the AC0650 does not have', async () => {
+  //the UI saves its ticked default for every model, so true is no request here
+  it('leaves the air quality sensor out of an AC0650 without a warning', async () => {
+    const { warn, restore } = capture();
+
+    await Setup(
+      deviceMap,
+      [{ active: true, name: 'Den', model: 'AC0650', host: '10.0.1.22', airQuality: true }],
+      uuid.generate
+    );
+    restore();
+
+    assert.deepEqual(warn, []);
+    assert.equal([...deviceMap.values()][0].airQuality, false);
+  });
+
+  it('warns about the optional accessories the AC0650 does not have', async () => {
     const { warn, restore } = capture();
 
     await Setup(
@@ -404,10 +419,6 @@ describe('accessories.setup', () => {
       `Den: ${text}${service ? ` The plugin leaves the ${service} out of HomeKit.` : ''}`;
 
     assert.deepEqual(warn, [
-      nothing(
-        'The air quality option does nothing for the AC0650, which has no air quality sensor.',
-        'air quality sensor'
-      ),
       nothing(
         'The humidifier option does nothing for the AC0650, which has no humidifier on/off this plugin can drive.'
       ),
@@ -575,6 +586,7 @@ describe('accessories.setup', () => {
 
   //the warnings read the capability table, so every option it lists for a
   //model has a warning, and nothing else does
+  //all but the air quality sensor, which is left out without a word (see above)
   it('warns once for each option the capability table says the model lacks', () => {
     const allOn = Object.fromEntries(deviceOptions.map((option) => [option, true]));
 
@@ -588,7 +600,9 @@ describe('accessories.setup', () => {
       );
       restore();
 
-      assert.equal(warn.length, lackedOptions(model).length, model);
+      const warned = lackedOptions(model).filter((option) => option !== 'airQuality');
+      assert.equal(warn.length, warned.length, model);
+      assert.ok(!warn.some((message) => message.includes('air quality')), model);
       assert.ok(
         warn.every((message) => message.includes(`for the ${model},`)),
         model
