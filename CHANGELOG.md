@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.4.1](https://github.com/atdr/homebridge-philipsair-platform/compare/v2.4.0...v2.4.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **models:** give the AC0650 the controls the device has ([#240](https://github.com/atdr/homebridge-philipsair-platform/issues/240)) ([4bd07dd](https://github.com/atdr/homebridge-philipsair-platform/commit/4bd07dd86841e9a13a8db65d6d13461057cd4a70))
+
 ## [2.4.0](https://github.com/atdr/homebridge-philipsair-platform/compare/v2.3.0...v2.4.0) (2026-12-22)
 
 
