@@ -358,11 +358,10 @@
               "key": "devices[]",
               "type": "section",
               "title": "Optional accessories",
-              "description": "The air quality sensor is on unless you untick it. Filter life, under Purifier features, is Automatic unless you choose: on where the model reports it.",
               "expandable": true,
               "expanded": false,
               "condition": {
-                "functionBody": "try { return model.devices[arrayIndices[0]].active } catch(e){ return false }"
+                "functionBody": "try { var device = model.devices[arrayIndices[0]]; if (!device.active) { return false; } if (device.humidifier || device.light || device.temperature || device.humidity) { return true; } var key = String(device.model || '').trim().toUpperCase().replace(/\\s+/g, '').split('/')[0]; return [\"AC0650\"].indexOf(key) === -1; } catch (e) { return false; }"
               },
               "items": [
                 {

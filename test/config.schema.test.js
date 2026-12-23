@@ -486,14 +486,42 @@ describe('config.schema hides device options a model cannot use', () => {
     }
   });
 
-  //the section lists only what a device may or may not have; the air quality
-  //sensor and filter life are not in it, so it says where they went
-  it('names the section of optional accessories and says what is always shown', () => {
+  //the options carry their own descriptions, so the section needs none
+  it('names the section of optional accessories and leaves the explaining to its options', () => {
     const trail = findLayoutPath(schema.layout, 'devices[].humidifier');
     const section = trail[trail.length - 2];
     assert.equal(section.title, 'Optional accessories');
-    assert.match(section.description, /air quality/i);
-    assert.match(section.description, /filter life/i);
+    assert.equal(section.description, undefined);
+  });
+
+  //a section whose every option is hidden still draws its heading, and opening
+  //it shows nothing
+  it('shows each section of options exactly while it has one to show', () => {
+    for (const first of ['devices[].humidifier', 'devices[].preFilter']) {
+      const trail = findLayoutPath(schema.layout, first);
+      const section = trail[trail.length - 2];
+      const run = new Function('model', 'arrayIndices', section.condition.functionBody);
+      const options = section.items.map((item) => item.key.replace('devices[].', ''));
+      const settings = [
+        {},
+        { airQuality: true },
+        { airQuality: false },
+        ...options.map((option) => ({ [option]: true })),
+      ];
+
+      for (const model of [undefined, '', 'AC9999', 'ac0650/10', ...mappedModels]) {
+        for (const setting of settings) {
+          const device = { active: true, model, ...setting };
+          //an option without a condition, such as the filter change threshold, always shows
+          const any = options.some((option) => !deviceOptions.includes(option) || visible(option, device));
+          const where = `${section.title} on ${JSON.stringify(device)}`;
+
+          assert.equal(Boolean(run({ devices: [device] }, [0])), any, where);
+          assert.equal(Boolean(run({ devices: [{ ...device, active: false }] }, [0])), false, `inactive: ${where}`);
+        }
+      }
+      assert.equal(Boolean(run({ devices: [] }, [0])), false);
+    }
   });
 
   //Config UI X fills every field missing from a device with its schema default
