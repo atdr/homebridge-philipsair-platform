@@ -27,8 +27,8 @@ updates:
     # test/dependabot-config.test.js fails on the PR that declares one, so this is
     # enforced rather than remembered.
     commit-message:
-      prefix: chore(deps)
-      prefix-development: chore(deps)
+      prefix: chore(deps-dev)
+      prefix-development: chore(deps-dev)
     # Security updates are enabled in repo settings, not here, and are deliberately
     # left ungrouped. A group with `applies-to: security-updates` used to batch the
     # development ones; it filtered a high js-yaml advisory out of its own update job

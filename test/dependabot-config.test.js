@@ -56,7 +56,7 @@ describe('Dependabot configuration', () => {
     } else {
       assert.equal(
         match[1],
-        'chore(deps)',
+        'chore(deps-dev)',
         'there are no runtime dependencies, so every npm bump is dev-tree only and must stay release-silent'
       );
     }
