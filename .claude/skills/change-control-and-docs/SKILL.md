@@ -58,27 +58,27 @@ When NOT to use this skill: test-writing specifics are in
   cost of tangled commits.
 - **Dependabot PRs** arrive pre-formatted from `.github/dependabot.yml`, and the
   prefix encodes whether the bump reaches users. Development bumps are
-  `chore(deps)` and release-silent; production bumps are `fix(deps)` and cut a
-  patch release. The split exists because npm never publishes
+  `chore(deps-dev)` and release-silent; production bumps are `fix(deps)` and cut
+  a patch release. The split exists because npm never publishes
   `package-lock.json`, so consumers resolve their own tree from the ranges in
   `package.json`: only a direct production bump changes what they install. There
-  are no runtime dependencies today, so **both prefixes are `chore(deps)`** and
-  no npm bump can cut a release. That is not belt and braces: Dependabot cannot
-  tell that a transitive dependency belongs to the dev tree, so it falls back to
-  `prefix` for those, and a `js-yaml` security bump arrived as `fix(deps)` on PR
-  #109. Restore `prefix: fix(deps)` when a runtime dependency is first declared;
-  `test/dependabot-config.test.js` ties the two together and fails on the PR
-  that declares one, so the revert is enforced rather than remembered. Dev
-  minor/patch updates are grouped; majors and every security advisory arrive
-  individually for isolated review (commit bce7dc3). **Do not group security
-  updates.** A group carrying `applies-to: security-updates` used to batch the
-  development ones, and it filtered a high `js-yaml` advisory out of its own
-  update job while still reporting success, so the alert sat open with nothing
-  to show for it (alert 14, September 2026). Grouping bought little against
-  that: advisories arrive here one at a time, nine of the ten after the initial
-  backfill alone. `test/dependabot-config.test.js` guards it. Major toolchain
-  bumps sometimes need real fixes — e.g. TypeScript 7 required config and JSDoc
-  changes (commit 4292672).
+  are no runtime dependencies today, so **both prefixes are `chore(deps-dev)`**
+  and no npm bump can cut a release. That is not belt and braces: Dependabot
+  cannot tell that a transitive dependency belongs to the dev tree, so it falls
+  back to `prefix` for those, and a `js-yaml` security bump arrived as
+  `fix(deps)` on PR #109. Restore `prefix: fix(deps)` when a runtime dependency
+  is first declared; `test/dependabot-config.test.js` ties the two together and
+  fails on the PR that declares one, so the revert is enforced rather than
+  remembered. Dev minor/patch updates are grouped; majors and every security
+  advisory arrive individually for isolated review (commit bce7dc3). **Do not
+  group security updates.** A group carrying `applies-to: security-updates` used
+  to batch the development ones, and it filtered a high `js-yaml` advisory out
+  of its own update job while still reporting success, so the alert sat open
+  with nothing to show for it (alert 14, September 2026). Grouping bought little
+  against that: advisories arrive here one at a time, nine of the ten after the
+  initial backfill alone. `test/dependabot-config.test.js` guards it. Major
+  toolchain bumps sometimes need real fixes — e.g. TypeScript 7 required config
+  and JSDoc changes (commit 4292672).
 - **The CI audit job mirrors that same split** and is not one of the six gates:
   it blocks on `npm audit --omit=dev` and reports the full tree advisory-only,
   so a red "Development dependency advisory" annotation on a green job is the
