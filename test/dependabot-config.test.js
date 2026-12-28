@@ -36,7 +36,7 @@ describe('Dependabot configuration', () => {
     );
   });
 
-  it('ties the npm commit prefix to whether the package has runtime dependencies', () => {
+  it('ties the npm commit prefixes to whether the package has runtime dependencies', () => {
     //This is what makes the revert deterministic rather than remembered. Today every npm
     //bump is dev-tree only, so `fix(deps)` could only ever cut a release for a lockfile
     //change no consumer receives: npm never publishes package-lock.json, so consumers
@@ -44,8 +44,26 @@ describe('Dependabot configuration', () => {
     //dependency stops that being true, and this fails on the PR that declares one.
     const match = npmBlock.match(/^[ \t]+prefix:[ \t]*(\S+)[ \t]*$/m);
     assert.ok(match, 'the npm block declares no commit-message prefix');
+    const development = npmBlock.match(/^[ \t]+prefix-development:[ \t]*(\S+)[ \t]*$/m);
+    assert.ok(development, 'the npm block declares no commit-message prefix-development');
+    assert.equal(
+      development[1],
+      'chore(deps-dev)',
+      'development bumps reach no user, so they must stay release-silent'
+    );
 
-    const runtime = Object.keys(pkg.dependencies ?? {});
+    //Every field that puts a package in a user's install, not only `dependencies`. The
+    //bundled ones may be arrays of names.
+    const runtime = [
+      'dependencies',
+      'optionalDependencies',
+      'peerDependencies',
+      'bundledDependencies',
+      'bundleDependencies',
+    ].flatMap((field) => {
+      const declared = pkg[field] ?? {};
+      return Array.isArray(declared) ? declared : Object.keys(declared);
+    });
     if (runtime.length > 0) {
       assert.equal(
         match[1],
